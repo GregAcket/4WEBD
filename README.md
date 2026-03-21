@@ -1,7 +1,7 @@
 # 4WEBD
 
-- [] Authentification 
-- [] Utilisateur 
-- [] Notifications
+- [ ] Authentification 
+- [ ] Utilisateur 
+- [ ] Notifications
 - [x] Evênements
-- [] Tickets
+- [ ] Tickets
