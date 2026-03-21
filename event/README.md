@@ -1,30 +1,16 @@
-## Prerequisites
-```bash
-cd event
-pip install -r requirements.txt
-```
+## Prérequis
+- docker
 
-## Running
+## Usage
 
-### From terminal
-```bash
-cd event
-uvicorn main:app --port 8003 --reload
-```
-
-### From dockerfile
-```bash
-docker build -t event-service ./event
-docker run --rm -p 8003:8003 --name event-service event-service
-```
-
-### With docker-compose
+Utiliser le docker-compose
 ```bash
 docker compose up event
 ```
 
-### Swagger
+## Documentation
 A swagger documentation page is available at : [http://localhost:8003/docs/](http://localhost:8003/docs/)
+
 
 ## Endpoints
 
