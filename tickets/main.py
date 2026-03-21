@@ -1,0 +1,17 @@
+from contextlib import asynccontextmanager
+from database import create_db_and_tables
+from fastapi import FastAPI
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_db_and_tables()
+    yield
+
+
+app = FastAPI(title="Ticket API", lifespan=lifespan)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}

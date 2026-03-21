@@ -17,8 +17,26 @@ services:
       timeout: 5s
       retries: 3
 
+  tickets:
+    build: ./tickets
+    ports:
+      - "8004:8004"
+    image: tickets
+    environment:
+      DATABASE_URL: sqlite:////data/tickets_database.db
+    volumes:
+      - tickets-db:/data
+    networks:
+      - booking
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
 volumes:
   events-db:
+  tickets-db:
 
 networks:
   booking:
