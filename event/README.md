@@ -1,15 +1,22 @@
 ## Prérequis
 - docker
 
+## Installation
+
+Construction des conteneurs :
+```bash
+docker compose up --build event
+```
+
 ## Usage
 
-Utiliser le docker-compose
+Utiliser le docker-compose : 
 ```bash
 docker compose up event
 ```
 
 ## Documentation
-A swagger documentation page is available at : [http://localhost:8003/docs/](http://localhost:8003/docs/)
+Une documentation swagger est displonible à l'url suivant : [http://localhost:8003/docs/](http://localhost:8003/docs/)
 
 
 ## Endpoints
