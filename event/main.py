@@ -47,11 +47,19 @@ def get_event(event_id: uuid.UUID, session: SessionDep):
     return EventResponse.from_event(event)
 
 
-@app.post("/events", response_model=EventResponse, status_code=201)
+# TODO: fill `created_by` field from JWT token
+@app.post(
+    "/events",
+    response_model=EventResponse,
+    status_code=201,
+    description="Create a new event",
+)
 def create_event(body: EventCreate, session: SessionDep):
     existing = session.exec(select(Event).where(Event.slug == body.slug)).first()
     if existing:
-        raise HTTPException(status_code=409, detail="An event with this slug already exists")
+        raise HTTPException(
+            status_code=409, detail="An event with this slug already exists"
+        )
 
     event = Event(**body.model_dump())
     session.add(event)
