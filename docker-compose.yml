@@ -1,0 +1,24 @@
+services:
+
+  event:
+    build: ./event
+    ports:
+      - "8003:8003"
+    image: event
+    environment:
+      DATABASE_URL: sqlite:////data/event_database.db
+    volumes:
+      - events-db:/data
+    networks:
+      - booking
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  events-db:
+
+networks:
+  booking:
