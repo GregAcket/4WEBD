@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
-from database import create_db_and_tables
+
 from fastapi import FastAPI
+
+from database import create_db_and_tables
+from routers import venue
 
 
 @asynccontextmanager
@@ -10,6 +13,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Ticket API", lifespan=lifespan)
+
+app.include_router(venue.router, prefix="/venues", tags=["Venues"])
 
 
 @app.get("/health")
