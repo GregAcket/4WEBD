@@ -8,6 +8,9 @@ from sqlmodel import select
 from database import SessionDep
 from models import Seat, Ticket, TicketStatus, Zone
 from schemas.ticket import TicketBuy, TicketResponse
+from service.stripe_service import StripeService
+
+stripe_service = StripeService()
 
 # Ticket router: handles buying, cancelling and validating tickets
 router = APIRouter()
@@ -45,7 +48,6 @@ def get_ticket(ticket_id: uuid.UUID, session: SessionDep):
     return ticket
 
 
-# TODO: implement payment here
 @router.post(
     "/buy",
     response_model=TicketResponse,
@@ -53,7 +55,7 @@ def get_ticket(ticket_id: uuid.UUID, session: SessionDep):
     description="Buy a ticket for an event",
 )
 def buy_ticket(body: TicketBuy, session: SessionDep):
-    # Récupérer le siège et son prix depuis la zone
+    # get price and seat
     cost = None
     if body.seat_id:
         seat = session.get(Seat, body.seat_id)
@@ -76,10 +78,36 @@ def buy_ticket(body: TicketBuy, session: SessionDep):
             raise HTTPException(status_code=409, detail="Seat already taken")
 
     if cost is None:
-        raise HTTPException(status_code=422, detail="A seat_id is required to determine the ticket price")
+        raise HTTPException(
+            status_code=422,
+            detail="A seat_id is required to determine the ticket price",
+        )
+
+    # create payment intent with Stripe
+    try:
+        # TODO: to be moved to the user service, and get customer_id from token
+        customer = stripe_service.create_customer(
+            name=body.customer_name,
+            address=body.billing_address.model_dump(),
+            preferred_locales=["fr"],
+        )
+        payment_method = stripe_service.create_payment_method(
+            type="card",
+            card_token=body.card_token,
+        )
+        stripe_service.create_payment_intent(
+            amount=cost,
+            customer_id=customer.id,
+            payment_method_id=payment_method.id,
+            receipt_email=body.customer_email,
+        )
+    except Exception as e:
+        raise HTTPException(status_code=402, detail=f"Payment failed: {e}")
 
     ticket = Ticket(
-        **body.model_dump(),
+        **body.model_dump(
+            exclude={"customer_name", "customer_email", "card_token", "billing_address"}
+        ),
         cost=cost,
         status=TicketStatus.PURCHASED,
         purchased_at=datetime.now(timezone.utc),

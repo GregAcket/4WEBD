@@ -8,10 +8,22 @@ from pydantic import BaseModel
 from models import TicketStatus
 
 
+class BillingAddress(BaseModel):
+    line1: str
+    line2: Optional[str] = None
+    city: str
+    postal_code: str
+    country: str
+
+
 class TicketBuy(BaseModel):
     event_id: uuid.UUID
     user_id: uuid.UUID
     seat_id: Optional[uuid.UUID] = None
+    customer_name: str
+    customer_email: str
+    card_token: str
+    billing_address: BillingAddress
 
 
 class TicketResponse(BaseModel):
