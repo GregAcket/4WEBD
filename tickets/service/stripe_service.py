@@ -56,3 +56,12 @@ class StripeService:
             return payment_intent
         except Exception as e:
             raise e
+
+    def refund_payment(self, payment_intent_id):
+        try:
+            refund = self.stripe_client.v1.refunds.create(
+                params={"payment_intent": payment_intent_id}
+            )
+            return refund
+        except Exception as e:
+            raise e

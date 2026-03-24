@@ -35,5 +35,6 @@ class TicketResponse(BaseModel):
     status: TicketStatus
     created_at: datetime
     purchased_at: Optional[datetime]
+    payment_intent_id: Optional[str]
 
     model_config = {"from_attributes": True}

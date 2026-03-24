@@ -62,6 +62,7 @@ class Ticket(SQLModel, table=True):
     status: TicketStatus = Field(default=TicketStatus.RESERVED, index=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     purchased_at: Optional[datetime] = Field(default=None)
+    payment_intent_id: Optional[str] = Field(default=None, index=True)
 
     def __repr__(self) -> str:
         return f"<Ticket id={self.id} event_id={self.event_id} user_id={self.user_id} status={self.status}>"

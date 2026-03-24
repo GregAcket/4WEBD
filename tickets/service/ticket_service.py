@@ -70,7 +70,7 @@ def buy_ticket(session: Session, body: TicketBuy) -> Ticket:
             type="card",
             card_token=body.card_token,
         )
-        stripe_service.create_payment_intent(
+        payment_intent = stripe_service.create_payment_intent(
             amount=zone.price,
             customer_id=customer.id,
             payment_method_id=payment_method.id,
@@ -86,6 +86,7 @@ def buy_ticket(session: Session, body: TicketBuy) -> Ticket:
         cost=zone.price,
         status=TicketStatus.PURCHASED,
         purchased_at=datetime.now(timezone.utc),
+        payment_intent_id=payment_intent.id,
     )
     session.add(ticket)
     session.commit()
@@ -101,6 +102,12 @@ def cancel_ticket(session: Session, ticket_id: uuid.UUID) -> Ticket:
         raise HTTPException(status_code=409, detail="Ticket is already cancelled")
     if ticket.status == TicketStatus.USED:
         raise HTTPException(status_code=409, detail="Cannot cancel a used ticket")
+
+    try:
+        payment_intent_id = ticket.payment_intent_id
+        stripe_service.refund_payment(payment_intent_id)
+    except Exception as e:
+        raise HTTPException(status_code=402, detail=f"Refund failed: {e}")
 
     ticket.status = TicketStatus.CANCELLED
     session.add(ticket)
