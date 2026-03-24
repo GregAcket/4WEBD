@@ -12,7 +12,6 @@ class TicketBuy(BaseModel):
     event_id: uuid.UUID
     user_id: uuid.UUID
     seat_id: Optional[uuid.UUID] = None
-    cost: Decimal
 
 
 class TicketResponse(BaseModel):

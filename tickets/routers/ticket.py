@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlmodel import select
 
 from database import SessionDep
-from models import Seat, Ticket, TicketStatus
+from models import Seat, Ticket, TicketStatus, Zone
 from schemas.ticket import TicketBuy, TicketResponse
 
 # Ticket router: handles buying, cancelling and validating tickets
@@ -53,11 +53,17 @@ def get_ticket(ticket_id: uuid.UUID, session: SessionDep):
     description="Buy a ticket for an event",
 )
 def buy_ticket(body: TicketBuy, session: SessionDep):
-    # Vérifier que le siège est libre (si numéroté)
+    # Récupérer le siège et son prix depuis la zone
+    cost = None
     if body.seat_id:
         seat = session.get(Seat, body.seat_id)
         if not seat:
             raise HTTPException(status_code=404, detail="Seat not found")
+
+        zone = session.get(Zone, seat.zone_id)
+        if not zone:
+            raise HTTPException(status_code=404, detail="Zone not found")
+        cost = zone.price
 
         conflict = session.exec(
             select(Ticket).where(
@@ -69,8 +75,12 @@ def buy_ticket(body: TicketBuy, session: SessionDep):
         if conflict:
             raise HTTPException(status_code=409, detail="Seat already taken")
 
+    if cost is None:
+        raise HTTPException(status_code=422, detail="A seat_id is required to determine the ticket price")
+
     ticket = Ticket(
         **body.model_dump(),
+        cost=cost,
         status=TicketStatus.PURCHASED,
         purchased_at=datetime.now(timezone.utc),
     )

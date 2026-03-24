@@ -30,6 +30,7 @@ class Zone(SQLModel, table=True):
     venue_id: uuid.UUID = Field(foreign_key="venue.id", index=True)
     name: str = Field(max_length=100)
     price_category: str = Field(max_length=50)
+    price: Decimal = Field(max_digits=10, decimal_places=2, gt=0)
 
     def __repr__(self) -> str:
         return f"<Zone id={self.id} venue_id={self.venue_id} name={self.name} price_category={self.price_category}>"
@@ -47,7 +48,9 @@ class Seat(SQLModel, table=True):
 
 
 class Ticket(SQLModel, table=True):
-    __table_args__ = (UniqueConstraint("event_id", "seat_id", name="uq_ticket_event_seat"),)
+    __table_args__ = (
+        UniqueConstraint("event_id", "seat_id", name="uq_ticket_event_seat"),
+    )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True, index=True)
     event_id: uuid.UUID = Field(index=True)
