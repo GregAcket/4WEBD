@@ -3,5 +3,5 @@
 - [ ] Authentification 
 - [ ] Utilisateur 
 - [x] Evênements (8003)
-- [ ] Tickets (8004)
+- [x] Tickets (8004)
 - [ ] Notifications
