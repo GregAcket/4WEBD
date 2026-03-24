@@ -4,6 +4,7 @@ Usage: python seed.py
 """
 
 import uuid
+from decimal import Decimal
 
 from sqlmodel import select
 
@@ -31,48 +32,13 @@ VENUES = [
 ]
 
 ZONES = [
-    Zone(
-        id=STADE_CARRE_OR_ID,
-        name="Carré Or",
-        venue_id=STADE_DE_FRANCE_ID,
-        price_category="premium",
-    ),
-    Zone(
-        id=STADE_CAT_A_ID,
-        name="Catégorie A",
-        venue_id=STADE_DE_FRANCE_ID,
-        price_category="A",
-    ),
-    Zone(
-        id=STADE_CAT_B_ID,
-        name="Catégorie B",
-        venue_id=STADE_DE_FRANCE_ID,
-        price_category="B",
-    ),
-    Zone(
-        id=STADE_CAT_C_ID,
-        name="Catégorie C",
-        venue_id=STADE_DE_FRANCE_ID,
-        price_category="C",
-    ),
-    Zone(
-        id=ZENITH_CARRE_OR_ID,
-        name="Carré Or",
-        venue_id=ZENITH_PARIS_ID,
-        price_category="premium",
-    ),
-    Zone(
-        id=ZENITH_CAT_A_ID,
-        name="Catégorie A",
-        venue_id=ZENITH_PARIS_ID,
-        price_category="A",
-    ),
-    Zone(
-        id=ZENITH_CAT_B_ID,
-        name="Catégorie B",
-        venue_id=ZENITH_PARIS_ID,
-        price_category="B",
-    ),
+    Zone(id=STADE_CARRE_OR_ID, name="Carré Or",    venue_id=STADE_DE_FRANCE_ID, price_category="premium", price=Decimal("249.99")),
+    Zone(id=STADE_CAT_A_ID,    name="Catégorie A", venue_id=STADE_DE_FRANCE_ID, price_category="A",       price=Decimal("149.99")),
+    Zone(id=STADE_CAT_B_ID,    name="Catégorie B", venue_id=STADE_DE_FRANCE_ID, price_category="B",       price=Decimal("99.99")),
+    Zone(id=STADE_CAT_C_ID,    name="Catégorie C", venue_id=STADE_DE_FRANCE_ID, price_category="C",       price=Decimal("49.99")),
+    Zone(id=ZENITH_CARRE_OR_ID, name="Carré Or",   venue_id=ZENITH_PARIS_ID,    price_category="premium", price=Decimal("129.99")),
+    Zone(id=ZENITH_CAT_A_ID,   name="Catégorie A", venue_id=ZENITH_PARIS_ID,    price_category="A",       price=Decimal("79.99")),
+    Zone(id=ZENITH_CAT_B_ID,   name="Catégorie B", venue_id=ZENITH_PARIS_ID,    price_category="B",       price=Decimal("49.99")),
 ]
 
 SEATS = [
