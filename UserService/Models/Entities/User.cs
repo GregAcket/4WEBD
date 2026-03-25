@@ -17,7 +17,8 @@ public class User
     [MaxLength(50)]
     public string? LastName { get; set; } = null;
 
-    public Guid? StripeUid { get; set; } = null;
+    [MaxLength(50)]
+    public string? StripeUid { get; set; } = null;
 
     public UserRole Role { get; set; } = UserRole.User;
 

@@ -47,8 +47,9 @@ namespace Data.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("int");
 
-                    b.Property<Guid?>("StripeUid")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("StripeUid")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");

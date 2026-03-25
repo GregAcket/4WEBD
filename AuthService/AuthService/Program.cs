@@ -166,6 +166,11 @@ namespace AuthService
 
         public static void AddServices(this WebApplicationBuilder builder)
         {
+            builder.Services.AddHttpClient("user-service", c =>
+            {
+                c.BaseAddress = new Uri("http://user-service:8080");
+            });
+
             builder.Services.AddScoped<IPasswordService, PasswordService>();
             builder.Services.AddScoped<ITokenService, TokenService>();
             builder.Services.AddScoped<IAuthService, Services.Services.AuthService>();
