@@ -1,0 +1,108 @@
+using Microsoft.Extensions.Logging;
+using Models.DTOs.AuthDtos;
+using Models.Entities;
+using Repositories.Interfaces;
+using Services.Interfaces;
+
+namespace Services.Services;
+
+public class AuthService(
+    IUserRepository userRepository,
+    IPasswordService passwordService,
+    ITokenService tokenService,
+    ILogger<AuthService> logger) : IAuthService
+{
+    public async Task<RegisterResultDto> RegisterAsync(string email, string password)
+    {
+
+        var existingUser = await userRepository.GetByEmailAsync(email);
+        if (existingUser != null)
+            return new RegisterResultDto { Success = false, Error = "This email is already registered." };
+
+        passwordService.CreatePassword(password, out byte[] hash, out byte[] salt);
+
+        var newUser = new User
+        {
+            Uid = Guid.NewGuid(),
+            Email = email,
+            PasswordHash = hash,
+            PasswordSalt = salt,
+            CreationDate = DateTime.UtcNow
+        };
+
+        await userRepository.AddAsync(newUser);
+
+        return new RegisterResultDto { Success = true };
+    }
+
+    public async Task<TokenResponseDto> LoginAsync(string email, string password, string? deviceInfo = null, string? ipAddress = null)
+    {
+        var userDto = await userRepository.GetByEmailAsync(email) ??
+            throw new UnauthorizedAccessException("Email or password incorrect");
+
+        if (!passwordService.VerifyPassword(password, userDto.PasswordHash, userDto.PasswordSalt))
+            throw new UnauthorizedAccessException("Email or password incorrect");
+
+        // Générer access token
+        var accessToken = await tokenService.GenerateToken(userDto.Uid, userDto.Role);
+
+        // Créer une session de refresh token
+        var session = await tokenService.CreateRefreshTokenSessionAsync(userDto.Uid, deviceInfo, ipAddress);
+
+        return new TokenResponseDto
+        {
+            AccessToken = accessToken,
+            SessionUid = session.SessionUid.ToString()
+        };
+    }
+
+    public async Task<TokenResponseDto> RefreshTokenAsync(Guid sessionUid, string? ipAddress = null)
+    {
+        // Valider la session
+        var session = await tokenService.ValidateSessionAsync(sessionUid)
+            ?? throw new UnauthorizedAccessException("Invalid or expired session");
+
+        if (ipAddress != null && session.IpAddress != null && session.IpAddress != ipAddress)
+        {
+            logger.LogWarning("RefreshToken: IP mismatch for session {SessionUid}. Expected {Expected}, got {Actual}. Session revoked.",
+                sessionUid, session.IpAddress, ipAddress);
+            session.IsRevoked = true;
+            await tokenService.UpdateSessionAsync(session);
+            throw new UnauthorizedAccessException("Session IP mismatch detected. Session has been revoked.");
+        }
+
+        // Récupérer le rôle de l'utilisateur pour le claim JWT
+        var user = await userRepository.GetByUidAsync(session.UserUid)
+            ?? throw new UnauthorizedAccessException("User not found");
+
+        // Générer nouveau access token
+        var newAccessToken = await tokenService.GenerateToken(session.UserUid, user.Role);
+
+        // Créer une nouvelle session (rotation)
+        var newSession = await tokenService.CreateRefreshTokenSessionAsync(
+            session.UserUid,
+            session.DeviceInfo,
+            session.IpAddress
+        );
+
+        // Révoquer l'ancienne session
+        session.IsRevoked = true;
+        await tokenService.UpdateSessionAsync(session);
+
+        return new TokenResponseDto
+        {
+            AccessToken = newAccessToken,
+            SessionUid = newSession.SessionUid.ToString()
+        };
+    }
+
+    public async Task LogoutAsync(Guid sessionUid)
+    {
+        var session = await tokenService.ValidateSessionAsync(sessionUid);
+        if (session == null)
+            return;
+
+        await tokenService.RevokeAllSessionsAsync(session.UserUid);
+    }
+
+}
