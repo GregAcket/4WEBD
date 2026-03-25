@@ -1,0 +1,11 @@
+using Models.DTOs.AuthDtos;
+
+namespace Services.Interfaces;
+
+public interface IAuthService
+{
+    Task<RegisterResultDto> RegisterAsync(string email, string password);
+    Task<TokenResponseDto> LoginAsync(string email, string password, string? deviceInfo = null, string? ipAddress = null);
+    Task<TokenResponseDto> RefreshTokenAsync(Guid sessionUid, string? ipAddress = null);
+    Task LogoutAsync(Guid sessionUid);
+}

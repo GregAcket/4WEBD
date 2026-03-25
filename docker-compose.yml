@@ -1,4 +1,45 @@
 services:
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - gateway
+    networks:
+      - booking
+
+  gateway:
+    build: ./ApiGateway
+    deploy:
+      replicas: 2
+    env_file:
+      - .env
+    networks:
+      - booking
+    depends_on:
+      - auth-service
+      - user-service
+      - notification-service
+      - event
+      - tickets
+
+  auth-service:
+    build: ./AuthService
+    restart: always
+    env_file:
+      - .env
+    networks:
+      - booking
+
+  user-service:
+    build: ./UserService
+    restart: always
+    env_file:
+      - .env
+    networks:
+      - booking
 
   event:
     build: ./event
@@ -34,9 +75,45 @@ services:
       timeout: 5s
       retries: 3
 
+  notification-service:
+    build: ./NotificationService
+    restart: always
+    env_file:
+      - .env
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    networks:
+      - booking
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    restart: always
+    env_file:
+      - .env
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${PASSWORD}
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - booking
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - booking
+
 volumes:
   events-db:
   tickets-db:
+  sqlserver-data:
+  rabbitmq-data:
 
 networks:
   booking:
