@@ -4,3 +4,4 @@ uvicorn==0.34.0
 stripe>=5.0.0
 python-dotenv>=1.0.0
 pytest>=8.0.0
+pika>=1.0.0

@@ -1,13 +1,25 @@
 import uuid
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 
 from database import SessionDep
 from schemas.ticket import TicketBuy, TicketResponse
 from service import ticket_service
 
 router = APIRouter()
+
+
+def get_current_user_id(x_user_id: Annotated[Optional[str], Header()] = None) -> uuid.UUID:
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Missing X-User-Id header")
+    try:
+        return uuid.UUID(x_user_id)
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Invalid X-User-Id header")
+
+
+CurrentUserDep = Annotated[uuid.UUID, Depends(get_current_user_id)]
 
 
 @router.get(
@@ -40,8 +52,8 @@ def get_ticket(ticket_id: uuid.UUID, session: SessionDep):
     status_code=201,
     description="Buy a ticket for an event",
 )
-def buy_ticket(body: TicketBuy, session: SessionDep):
-    return ticket_service.buy_ticket(session, body)
+def buy_ticket(body: TicketBuy, session: SessionDep, user_id: CurrentUserDep):
+    return ticket_service.buy_ticket(session, body, user_id)
 
 
 @router.post(

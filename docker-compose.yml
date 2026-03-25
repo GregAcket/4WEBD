@@ -59,8 +59,13 @@ services:
   tickets:
     build: ./tickets
     image: tickets
+    env_file:
+      - .env
     environment:
       DATABASE_URL: sqlite:////data/tickets_database.db
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      - rabbitmq
     volumes:
       - tickets-db:/data
     networks:
@@ -98,6 +103,8 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
+    ports:
+      - "15672:15672"
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}

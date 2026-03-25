@@ -18,12 +18,13 @@ class BillingAddress(BaseModel):
 
 class TicketBuy(BaseModel):
     event_id: uuid.UUID
-    user_id: uuid.UUID
     seat_id: Optional[uuid.UUID] = None
     customer_name: str
     customer_email: str
     card_token: str
     billing_address: BillingAddress
+    event_name: Optional[str] = None
+    event_date: Optional[datetime] = None
 
 
 class TicketResponse(BaseModel):
