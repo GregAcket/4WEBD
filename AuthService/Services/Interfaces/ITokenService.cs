@@ -4,7 +4,7 @@ namespace Services.Interfaces;
 
 public interface ITokenService
 {
-    Task<string> GenerateToken(Guid userUid, UserRole role);
+    Task<string> GenerateToken(Guid userUid, UserRole role, string? stripeCustomerId = null);
 
     string GenerateRefreshToken();
 

@@ -33,18 +33,13 @@ def _process_message(body: bytes, channel, delivery_tag: int) -> None:
         error_message = None
 
         try:
-            customer = stripe_service.create_customer(
-                name=job["customer_name"],
-                address=job["billing_address"],
-                preferred_locales=["fr"],
-            )
             payment_method = stripe_service.create_payment_method(
                 type="card",
                 card_token=job["card_token"],
             )
             payment_intent = stripe_service.create_payment_intent(
                 amount=job["amount"],
-                customer_id=customer.id,
+                customer_id=job["stripe_customer_id"],
                 payment_method_id=payment_method.id,
                 receipt_email=job["customer_email"],
             )
@@ -62,7 +57,7 @@ def _process_message(body: bytes, channel, delivery_tag: int) -> None:
 
     notification = {
         "Success": success,
-        "BuyerName": job["customer_name"],
+        "BuyerName": job.get("customer_email", ""),
         "BuyerEmail": job["customer_email"],
         "OrderId": job["ticket_id"],
         "EventName": job.get("event_name") or job["ticket_id"],

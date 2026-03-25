@@ -19,7 +19,14 @@ def get_current_user_id(x_user_id: Annotated[Optional[str], Header()] = None) ->
         raise HTTPException(status_code=401, detail="Invalid X-User-Id header")
 
 
+def get_stripe_customer_id(x_stripe_customer_id: Annotated[Optional[str], Header()] = None) -> str:
+    if not x_stripe_customer_id:
+        raise HTTPException(status_code=401, detail="Missing X-Stripe-Customer-Id header")
+    return x_stripe_customer_id
+
+
 CurrentUserDep = Annotated[uuid.UUID, Depends(get_current_user_id)]
+StripeCustomerDep = Annotated[str, Depends(get_stripe_customer_id)]
 
 
 @router.get(
@@ -52,8 +59,8 @@ def get_ticket(ticket_id: uuid.UUID, session: SessionDep):
     status_code=201,
     description="Buy a ticket for an event",
 )
-def buy_ticket(body: TicketBuy, session: SessionDep, user_id: CurrentUserDep):
-    return ticket_service.buy_ticket(session, body, user_id)
+def buy_ticket(body: TicketBuy, session: SessionDep, user_id: CurrentUserDep, stripe_customer_id: StripeCustomerDep):
+    return ticket_service.buy_ticket(session, body, user_id, stripe_customer_id)
 
 
 @router.post(

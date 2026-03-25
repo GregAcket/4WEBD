@@ -66,7 +66,6 @@ class Ticket(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     purchased_at: Optional[datetime] = Field(default=None)
     payment_intent_id: Optional[str] = Field(default=None, index=True)
-    customer_name: Optional[str] = Field(default=None)
     customer_email: Optional[str] = Field(default=None)
 
     def __repr__(self) -> str:

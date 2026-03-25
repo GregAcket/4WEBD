@@ -35,7 +35,7 @@ def get_ticket(session: Session, ticket_id: uuid.UUID) -> Ticket:
     return ticket
 
 
-def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID) -> Ticket:
+def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID, stripe_customer_id: str) -> Ticket:
     if not body.seat_id:
         raise HTTPException(
             status_code=422,
@@ -66,7 +66,6 @@ def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID) -> Ticket:
         seat_id=body.seat_id,
         cost=zone.price,
         status=TicketStatus.PENDING_PAYMENT,
-        customer_name=body.customer_name,
         customer_email=body.customer_email,
     )
     session.add(ticket)
@@ -77,10 +76,9 @@ def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID) -> Ticket:
         "payment.process",
         {
             "ticket_id": str(ticket.id),
-            "customer_name": body.customer_name,
+            "stripe_customer_id": stripe_customer_id,
             "customer_email": body.customer_email,
             "card_token": body.card_token,
-            "billing_address": body.billing_address.model_dump(),
             "amount": float(zone.price),
             "event_name": body.event_name or str(body.event_id),
             "event_date": body.event_date.isoformat()
@@ -113,7 +111,6 @@ def cancel_ticket(session: Session, ticket_id: uuid.UUID) -> Ticket:
             {
                 "ticket_id": str(ticket.id),
                 "payment_intent_id": ticket.payment_intent_id,
-                "customer_name": ticket.customer_name,
                 "customer_email": ticket.customer_email,
                 "unit_price": float(ticket.cost),
             },

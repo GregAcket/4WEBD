@@ -14,6 +14,22 @@ public class AuthService(
     IHttpClientFactory httpClientFactory,
     ILogger<AuthService> logger) : IAuthService
 {
+    private async Task<string?> GetStripeCustomerIdAsync(Guid userUid)
+    {
+        try
+        {
+            var client = httpClientFactory.CreateClient("user-service");
+            var response = await client.GetFromJsonAsync<StripeUidDto>($"/api/users/{userUid}/stripe");
+            return response?.StripeUid;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not fetch Stripe customer ID for user {UserUid}", userUid);
+            return null;
+        }
+    }
+
+    private record StripeUidDto(string? StripeUid);
     public async Task<RegisterResultDto> RegisterAsync(string email, string password)
     {
 
@@ -57,7 +73,8 @@ public class AuthService(
             throw new UnauthorizedAccessException("Email or password incorrect");
 
         // Générer access token
-        var accessToken = await tokenService.GenerateToken(userDto.Uid, userDto.Role);
+        var stripeCustomerId = await GetStripeCustomerIdAsync(userDto.Uid);
+        var accessToken = await tokenService.GenerateToken(userDto.Uid, userDto.Role, stripeCustomerId);
 
         // Créer une session de refresh token
         var session = await tokenService.CreateRefreshTokenSessionAsync(userDto.Uid, deviceInfo, ipAddress);
@@ -89,7 +106,8 @@ public class AuthService(
             ?? throw new UnauthorizedAccessException("User not found");
 
         // Générer nouveau access token
-        var newAccessToken = await tokenService.GenerateToken(session.UserUid, user.Role);
+        var stripeCustomerId = await GetStripeCustomerIdAsync(session.UserUid);
+        var newAccessToken = await tokenService.GenerateToken(session.UserUid, user.Role, stripeCustomerId);
 
         // Créer une nouvelle session (rotation)
         var newSession = await tokenService.CreateRefreshTokenSessionAsync(

@@ -134,6 +134,20 @@ public class UsersController(
     }
 
     /// <summary>
+    /// Get Stripe customer ID for a user (internal use by AuthService)
+    /// </summary>
+    [HttpGet("{uid:guid}/stripe")]
+    [AllowAnonymous]
+    [ProducesResponseType(200)]
+    [ProducesResponseType(404)]
+    public async Task<IActionResult> GetStripeUid(Guid uid)
+    {
+        var user = await userService.GetByUidAsync(uid);
+        if (user is null) return NotFound();
+        return Ok(new { stripeUid = user.StripeUid });
+    }
+
+    /// <summary>
     /// Delete a user (admin only)
     /// </summary>
     [HttpDelete("{uid:guid}")]

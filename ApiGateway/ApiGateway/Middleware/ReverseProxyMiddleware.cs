@@ -72,6 +72,9 @@ public class ReverseProxyMiddleware(RequestDelegate next, IHttpClientFactory htt
             requestMessage.Headers.TryAddWithoutValidation(
                 "X-User-Role",
                 context.User.FindFirst("role")?.Value ?? "");
+            requestMessage.Headers.TryAddWithoutValidation(
+                "X-Stripe-Customer-Id",
+                context.User.FindFirst("stripe_customer_id")?.Value ?? "");
         }
 
         try
