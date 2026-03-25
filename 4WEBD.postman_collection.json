@@ -1,0 +1,635 @@
+{
+  "info": {
+    "name": "4WEBD Final Project",
+    "_postman_id": "4webd-final-proj",
+    "description": "Collection complète pour tous les microservices via API Gateway (http://localhost:8080)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "token", "value": "", "type": "string", "description": "JWT access token (rempli automatiquement après /login)" },
+    { "key": "sessionUid", "value": "", "type": "string", "description": "Session UID pour refresh/logout" },
+    { "key": "userUid", "value": "", "type": "string" },
+    { "key": "eventId", "value": "", "type": "string" },
+    { "key": "ticketId", "value": "", "type": "string" },
+    { "key": "venueId", "value": "", "type": "string" },
+    { "key": "zoneId", "value": "", "type": "string" },
+    { "key": "seatId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"Password123!\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.accessToken) pm.collectionVariables.set('token', res.accessToken);",
+                  "if (res.sessionUid) pm.collectionVariables.set('sessionUid', res.sessionUid);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"Password123!\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.accessToken) pm.collectionVariables.set('token', res.accessToken);",
+                  "if (res.sessionUid) pm.collectionVariables.set('sessionUid', res.sessionUid);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/refreshtoken", "host": ["{{baseUrl}}"], "path": ["api", "auth", "refreshtoken"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionUid\": \"{{sessionUid}}\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/auth/logout", "host": ["{{baseUrl}}"], "path": ["api", "auth", "logout"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionUid\": \"{{sessionUid}}\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Users (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/users", "host": ["{{baseUrl}}"], "path": ["api", "auth", "users"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get User by UID (Auth)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/users/{{userUid}}", "host": ["{{baseUrl}}"], "path": ["api", "auth", "users", "{{userUid}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Change User Role (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/auth/users/{{userUid}}/role", "host": ["{{baseUrl}}"], "path": ["api", "auth", "users", "{{userUid}}", "role"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Admin\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/auth/users/{{userUid}}", "host": ["{{baseUrl}}"], "path": ["api", "auth", "users", "{{userUid}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get All Users (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api", "users"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Get User by UID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/{{userUid}}", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{userUid}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/users/{{userUid}}", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{userUid}}"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"stripeUid\": null\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change User Role (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/users/{{userUid}}/role", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{userUid}}", "role"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Admin\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/{{userUid}}", "host": ["{{baseUrl}}"], "path": ["api", "users", "{{userUid}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "List Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"],
+              "query": [
+                { "key": "status", "value": "", "disabled": true },
+                { "key": "offset", "value": "0" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Event by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/events/{{eventId}}", "host": ["{{baseUrl}}"], "path": ["events", "{{eventId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('eventId', res.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/events", "host": ["{{baseUrl}}"], "path": ["events"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"concert-2026\",\n  \"name\": \"Grand Concert 2026\",\n  \"description\": \"Un super concert\",\n  \"location\": \"Paris, France\",\n  \"start_date\": \"2026-06-01T20:00:00\",\n  \"end_date\": \"2026-06-01T23:00:00\",\n  \"max_capacity\": 500,\n  \"created_by\": \"{{userUid}}\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Event",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/events/{{eventId}}", "host": ["{{baseUrl}}"], "path": ["events", "{{eventId}}"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nouveau Nom\",\n  \"description\": \"Description mise à jour\",\n  \"location\": null,\n  \"start_date\": null,\n  \"end_date\": null,\n  \"max_capacity\": null,\n  \"status\": null\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Event",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/events/{{eventId}}", "host": ["{{baseUrl}}"], "path": ["events", "{{eventId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/events/health", "host": ["{{baseUrl}}"], "path": ["events", "health"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tickets - Venues",
+      "item": [
+        {
+          "name": "List Venues",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/venues?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "venues"],
+              "query": [
+                { "key": "offset", "value": "0" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Venue by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/tickets/venues/{{venueId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "venues", "{{venueId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Venue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('venueId', res.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/tickets/venues", "host": ["{{baseUrl}}"], "path": ["tickets", "venues"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Salle Pleyel\",\n  \"total_capacity\": 1000\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Venue",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/tickets/venues/{{venueId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "venues", "{{venueId}}"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": null,\n  \"total_capacity\": 1200\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Venue",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/tickets/venues/{{venueId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "venues", "{{venueId}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tickets - Zones",
+      "item": [
+        {
+          "name": "List Zones",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/zones?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "zones"],
+              "query": [
+                { "key": "venue_id", "value": "{{venueId}}", "disabled": true },
+                { "key": "offset", "value": "0" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Zone by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/tickets/zones/{{zoneId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "zones", "{{zoneId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Zone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('zoneId', res.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/tickets/zones", "host": ["{{baseUrl}}"], "path": ["tickets", "zones"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venue_id\": \"{{venueId}}\",\n  \"name\": \"Zone VIP\",\n  \"price_category\": \"VIP\",\n  \"price\": 150.00\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Zone",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/tickets/zones/{{zoneId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "zones", "{{zoneId}}"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": null,\n  \"price_category\": null,\n  \"price\": 120.00\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Zone",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/tickets/zones/{{zoneId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "zones", "{{zoneId}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tickets - Seats",
+      "item": [
+        {
+          "name": "List Seats",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/seats?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "seats"],
+              "query": [
+                { "key": "zone_id", "value": "{{zoneId}}", "disabled": true },
+                { "key": "offset", "value": "0" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Seat by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/tickets/seats/{{seatId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "seats", "{{seatId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Seat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('seatId', res.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/tickets/seats", "host": ["{{baseUrl}}"], "path": ["tickets", "seats"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": \"{{zoneId}}\",\n  \"label\": \"A1\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Seat",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/tickets/seats/{{seatId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "seats", "{{seatId}}"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"A2\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Seat",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/tickets/seats/{{seatId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "seats", "{{seatId}}"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tickets - Tickets",
+      "item": [
+        {
+          "name": "List Tickets",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/tickets?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "tickets"],
+              "query": [
+                { "key": "user_id", "value": "{{userUid}}", "disabled": true },
+                { "key": "event_id", "value": "{{eventId}}", "disabled": true },
+                { "key": "offset", "value": "0" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Ticket by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/tickets/tickets/{{ticketId}}", "host": ["{{baseUrl}}"], "path": ["tickets", "tickets", "{{ticketId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Buy Ticket",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) pm.collectionVariables.set('ticketId', res.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/tickets/tickets/buy", "host": ["{{baseUrl}}"], "path": ["tickets", "tickets", "buy"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{eventId}}\",\n  \"user_id\": \"{{userUid}}\",\n  \"seat_id\": null,\n  \"customer_name\": \"John Doe\",\n  \"customer_email\": \"john@example.com\",\n  \"card_token\": \"tok_visa\",\n  \"billing_address\": {\n    \"line1\": \"1 Rue de la Paix\",\n    \"line2\": null,\n    \"city\": \"Paris\",\n    \"postal_code\": \"75001\",\n    \"country\": \"FR\"\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Ticket",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/tickets/tickets/{{ticketId}}/cancel", "host": ["{{baseUrl}}"], "path": ["tickets", "tickets", "{{ticketId}}", "cancel"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Use Ticket (Scan)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/tickets/tickets/{{ticketId}}/use", "host": ["{{baseUrl}}"], "path": ["tickets", "tickets", "{{ticketId}}", "use"] }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

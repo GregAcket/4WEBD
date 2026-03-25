@@ -14,9 +14,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Ticket API", lifespan=lifespan)
 
-app.include_router(venue.router, prefix="/venues", tags=["Venues"])
-app.include_router(zone.router, prefix="/zones", tags=["Zones"])
-app.include_router(seat.router, prefix="/seats", tags=["Seats"])
+app.include_router(venue.router, prefix="/tickets/venues", tags=["Venues"])
+app.include_router(zone.router, prefix="/tickets/zones", tags=["Zones"])
+app.include_router(seat.router, prefix="/tickets/seats", tags=["Seats"])
 app.include_router(ticket.router, prefix="/tickets", tags=["Tickets"])
 
 
