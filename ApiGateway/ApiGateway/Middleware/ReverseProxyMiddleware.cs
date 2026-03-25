@@ -84,11 +84,20 @@ public class ReverseProxyMiddleware(RequestDelegate next, IHttpClientFactory htt
             // Copier la réponse
             context.Response.StatusCode = (int)response.StatusCode;
 
+            // Transfer-Encoding et Content-Length sont gérés par ASP.NET Core —
+            // les forwarder causerait un body mal-encodé vu par Nginx
+            var skipHeaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Transfer-Encoding", "Content-Length", "Keep-Alive", "Connection"
+            };
+
             foreach (var (key, value) in response.Headers)
-                context.Response.Headers.TryAdd(key, value.ToArray());
+                if (!skipHeaders.Contains(key))
+                    context.Response.Headers.TryAdd(key, value.ToArray());
 
             foreach (var (key, value) in response.Content.Headers)
-                context.Response.Headers.TryAdd(key, value.ToArray());
+                if (!skipHeaders.Contains(key))
+                    context.Response.Headers.TryAdd(key, value.ToArray());
 
             await response.Content.CopyToAsync(context.Response.Body);
         }
