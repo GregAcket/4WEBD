@@ -1,14 +1,26 @@
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from sqlmodel import select
 
 from database import SessionDep, create_db_and_tables
 from models import Event, EventStatus
 from schemas import EventCreate, EventResponse, EventUpdate
+
+
+def get_current_user_id(x_user_id: Annotated[Optional[str], Header()] = None) -> uuid.UUID:
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Missing X-User-Id header")
+    try:
+        return uuid.UUID(x_user_id)
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Invalid X-User-Id header")
+
+
+CurrentUserDep = Annotated[uuid.UUID, Depends(get_current_user_id)]
 
 
 @asynccontextmanager
@@ -47,21 +59,20 @@ def get_event(event_id: uuid.UUID, session: SessionDep):
     return EventResponse.from_event(event)
 
 
-# TODO: fill `created_by` field from JWT token
 @app.post(
     "/events",
     response_model=EventResponse,
     status_code=201,
     description="Create a new event",
 )
-def create_event(body: EventCreate, session: SessionDep):
+def create_event(body: EventCreate, session: SessionDep, user_id: CurrentUserDep):
     existing = session.exec(select(Event).where(Event.slug == body.slug)).first()
     if existing:
         raise HTTPException(
             status_code=409, detail="An event with this slug already exists"
         )
 
-    event = Event(**body.model_dump())
+    event = Event(**body.model_dump(), created_by=user_id)
     session.add(event)
     session.commit()
     session.refresh(event)

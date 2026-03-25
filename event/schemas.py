@@ -15,7 +15,6 @@ class EventCreate(BaseModel):
     start_date: datetime
     end_date: datetime
     max_capacity: int
-    created_by: uuid.UUID
 
     @field_validator("max_capacity")
     @classmethod
