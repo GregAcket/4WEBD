@@ -43,8 +43,6 @@ services:
 
   event:
     build: ./event
-    ports:
-      - "8003:8003"
     image: event
     environment:
       DATABASE_URL: sqlite:////data/event_database.db
@@ -53,15 +51,13 @@ services:
     networks:
       - booking
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 10s
       timeout: 5s
       retries: 3
 
   tickets:
     build: ./tickets
-    ports:
-      - "8004:8004"
     image: tickets
     environment:
       DATABASE_URL: sqlite:////data/tickets_database.db
@@ -70,7 +66,7 @@ services:
     networks:
       - booking
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 10s
       timeout: 5s
       retries: 3

@@ -1,4 +1,5 @@
 using NotificationService;
+using NotificationService.Workers;
 using System.Reflection;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
@@ -135,6 +136,7 @@ namespace NotificationService
         public static void AddServices(this WebApplicationBuilder builder)
         {
             builder.Services.AddScoped<IEmailService, EmailService>();
+            builder.Services.AddHostedService<RabbitMqConsumerWorker>();
         }
 
         public static void AddRepositories(this WebApplicationBuilder builder)

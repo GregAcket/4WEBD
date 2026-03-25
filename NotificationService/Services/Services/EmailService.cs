@@ -11,6 +11,12 @@ public class EmailService(SmtpSettings smtpSettings) : IEmailService
 {
     public async Task SendTicketConfirmationAsync(TicketConfirmationDto confirmation)
     {
+        if (!confirmation.Success)
+        {
+            await SendPaymentRejectedAsync(confirmation);
+            return;
+        }
+
         var subject = $"Confirmation d'achat – {confirmation.EventName}";
         var totalPrice = (confirmation.UnitPrice * confirmation.Quantity).ToString("C");
         var unitPriceFormatted = confirmation.UnitPrice.ToString("C");
@@ -167,6 +173,115 @@ public class EmailService(SmtpSettings smtpSettings) : IEmailService
         catch (Exception ex)
         {
             throw new EmailSendException($"Failed to send confirmation email for order {confirmation.OrderId}: {ex.Message}", ex);
+        }
+    }
+
+    private async Task SendPaymentRejectedAsync(TicketConfirmationDto confirmation)
+    {
+        var subject = $"Échec du paiement – {confirmation.EventName}";
+
+        var body = $@"<!DOCTYPE html>
+<html lang=""fr"">
+<head>
+    <meta charset=""UTF-8"">
+    <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
+    <title>Échec du paiement</title>
+</head>
+<body style=""margin:0; padding:0; background-color:#f4f4f5; font-family: Arial, Helvetica, sans-serif;"">
+    <table width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""background-color:#f4f4f5; padding: 40px 0;"">
+        <tr>
+            <td align=""center"">
+                <table width=""600"" cellpadding=""0"" cellspacing=""0"" style=""background-color:#ffffff; border-radius:8px; overflow:hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);"">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style=""background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%); padding: 32px 40px; text-align:center;"">
+                            <h1 style=""margin:0; color:#ffffff; font-size:26px; letter-spacing:1px;"">Booking Tickets</h1>
+                            <p style=""margin:8px 0 0; color:#fecaca; font-size:14px;"">Votre paiement n'a pas pu être traité.</p>
+                        </td>
+                    </tr>
+
+                    <!-- Greeting -->
+                    <tr>
+                        <td style=""padding: 32px 40px 0;"">
+                            <p style=""margin:0; font-size:16px; color:#111827;"">Bonjour <strong>{confirmation.BuyerName}</strong>,</p>
+                            <p style=""margin:12px 0 0; font-size:15px; color:#374151; line-height:1.6;"">
+                                Nous n'avons pas pu finaliser votre achat pour l'événement <strong>{confirmation.EventName}</strong>.
+                                Votre carte bancaire n'a pas été débitée.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Error detail -->
+                    <tr>
+                        <td style=""padding: 24px 40px;"">
+                            <table width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""background-color:#fef2f2; border-left:4px solid #dc2626; border-radius:4px;"">
+                                <tr>
+                                    <td style=""padding: 20px 24px;"">
+                                        <p style=""margin:0 0 8px; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#9ca3af;"">Motif du rejet</p>
+                                        <p style=""margin:0; font-size:15px; color:#7f1d1d; font-weight:600;"">{confirmation.ErrorMessage ?? "Paiement refusé par l'émetteur de la carte."}</p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Order reference -->
+                    <tr>
+                        <td style=""padding: 0 40px 32px; text-align:center;"">
+                            <p style=""margin:0; font-size:12px; color:#9ca3af;"">Référence de commande : <strong style=""color:#6b7280;"">{confirmation.OrderId}</strong></p>
+                        </td>
+                    </tr>
+
+                    <!-- CTA -->
+                    <tr>
+                        <td style=""padding: 0 40px 32px; text-align:center;"">
+                            <p style=""margin:0; font-size:14px; color:#374151;"">
+                                Vous pouvez réessayer votre achat en vérifiant les informations de votre carte.<br>
+                                Si le problème persiste, contactez votre banque ou notre support.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style=""background-color:#f9fafb; border-top:1px solid #e5e7eb; padding:24px 40px; text-align:center;"">
+                            <p style=""margin:0; font-size:12px; color:#9ca3af; line-height:1.8;"">
+                                Cet email a été envoyé automatiquement, merci de ne pas y répondre.<br>
+                                <span style=""color:#d1d5db;"">© {DateTime.UtcNow.Year} Booking Tickets – Tous droits réservés</span>
+                            </p>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>";
+
+        using var smtpClient = new SmtpClient(smtpSettings.Host, smtpSettings.Port)
+        {
+            Credentials = new NetworkCredential(smtpSettings.Email, smtpSettings.Password),
+            EnableSsl = true
+        };
+
+        var mailMessage = new MailMessage
+        {
+            From = new MailAddress(smtpSettings.Email, "Booking Tickets"),
+            Subject = subject,
+            Body = body,
+            IsBodyHtml = true
+        };
+        mailMessage.To.Add(confirmation.BuyerEmail);
+
+        try
+        {
+            await smtpClient.SendMailAsync(mailMessage);
+        }
+        catch (Exception ex)
+        {
+            throw new EmailSendException($"Failed to send payment rejection email for order {confirmation.OrderId}: {ex.Message}", ex);
         }
     }
 }
