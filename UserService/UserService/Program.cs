@@ -11,6 +11,7 @@ using Microsoft.OpenApi.Models;
 using Repositories.Interfaces;
 using Repositories.Repositories;
 using Services.Interfaces;
+using Services.Services;
 using Swashbuckle.AspNetCore.Filters;
 using UserService;
 
@@ -118,8 +119,13 @@ namespace UserService
                 c.OperationFilter<SecurityRequirementsOperationFilter>();
             });
 
+            // Stripe
+            Stripe.StripeConfiguration.ApiKey = Environment.GetEnvironmentVariable("STRIPE_SECRET_KEY")
+                ?? throw new InvalidOperationException("STRIPE_SECRET_KEY environment variable is not set.");
+
             // DI
             builder.Services.AddScoped<IUserRepository, UserRepository>();
+            builder.Services.AddScoped<IStripeService, Services.Services.StripeService>();
             builder.Services.AddScoped<IUserService, Services.Services.UserService>();
         }
     }

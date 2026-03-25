@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using Models.DTOs.AuthDtos;
 using Models.Entities;
@@ -10,6 +11,7 @@ public class AuthService(
     IUserRepository userRepository,
     IPasswordService passwordService,
     ITokenService tokenService,
+    IHttpClientFactory httpClientFactory,
     ILogger<AuthService> logger) : IAuthService
 {
     public async Task<RegisterResultDto> RegisterAsync(string email, string password)
@@ -31,6 +33,17 @@ public class AuthService(
         };
 
         await userRepository.AddAsync(newUser);
+
+        try
+        {
+            var client = httpClientFactory.CreateClient("user-service");
+            var payload = new { uid = newUser.Uid, email = newUser.Email };
+            await client.PostAsJsonAsync("/api/users", payload);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to create user profile in UserService for {Email}", email);
+        }
 
         return new RegisterResultDto { Success = true };
     }

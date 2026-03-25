@@ -10,5 +10,6 @@ public class UpdateUserDto
     [MaxLength(50)]
     public string? LastName { get; set; } = null;
 
-    public Guid? StripeUid { get; set; } = null;
+    [MaxLength(50)]
+    public string? StripeUid { get; set; } = null;
 }

@@ -5,7 +5,7 @@ using Services.Interfaces;
 
 namespace Services.Services;
 
-public class UserService(IUserRepository userRepository) : IUserService
+public class UserService(IUserRepository userRepository, IStripeService stripeService) : IUserService
 {
     public async Task<UserDto?> GetByUidAsync(Guid uid)
     {
@@ -25,10 +25,13 @@ public class UserService(IUserRepository userRepository) : IUserService
         if (existing is not null)
             return (false, "A user with this email already exists.");
 
+        var stripeCustomerId = await stripeService.CreateCustomerAsync(dto.Email);
+
         var user = new User
         {
             Uid = dto.Uid,
             Email = dto.Email,
+            StripeUid = stripeCustomerId,
             Role = UserRole.User,
             CreatedAt = DateTime.UtcNow
         };

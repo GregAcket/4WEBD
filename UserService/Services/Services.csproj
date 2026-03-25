@@ -11,4 +11,8 @@
     <ProjectReference Include="..\Repositories\Repositories.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Stripe.net" Version="47.3.0" />
+  </ItemGroup>
+
 </Project>
