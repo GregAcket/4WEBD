@@ -12,7 +12,7 @@ import service.event_service as event_service
 router = APIRouter()
 
 
-@router.get("/events", response_model=List[EventResponse])
+@router.get("", response_model=List[EventResponse])
 def list_events(
     session: SessionDep,
     status: Optional[EventStatus] = None,
@@ -22,12 +22,12 @@ def list_events(
     return event_service.list_events(session, status, offset, limit)
 
 
-@router.get("/events/{event_id}", response_model=EventResponse)
+@router.get("/{event_id}", response_model=EventResponse)
 def get_event(event_id: uuid.UUID, session: SessionDep):
     return event_service.get_event(session, event_id)
 
 
-@router.post("/events", response_model=EventResponse, status_code=201, description="Create a new event")
+@router.post("", response_model=EventResponse, status_code=201, description="Create a new event")
 def create_event(
     body: EventCreate,
     session: SessionDep,
@@ -37,7 +37,7 @@ def create_event(
     return event_service.create_event(session, body, user_id)  # role checked by OperatorOrAdminDep
 
 
-@router.patch("/events/{event_id}", response_model=EventResponse)
+@router.patch("/{event_id}", response_model=EventResponse)
 def update_event(
     event_id: uuid.UUID,
     body: EventUpdate,
@@ -48,7 +48,7 @@ def update_event(
     return event_service.update_event(session, event_id, body, user_id, role)
 
 
-@router.delete("/events/{event_id}", status_code=204)
+@router.delete("/{event_id}", status_code=204)
 def delete_event(
     event_id: uuid.UUID,
     session: SessionDep,

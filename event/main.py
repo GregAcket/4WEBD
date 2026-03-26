@@ -14,12 +14,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Event API", lifespan=lifespan)
 
-app.include_router(event.router, prefix="/events", tags=["Events"])
-app.include_router(venue.router, prefix="/events/venues", tags=["Venues"])
-app.include_router(zone.router, prefix="/events/zones", tags=["Zones"])
-app.include_router(seat.router, prefix="/events/seats", tags=["Seats"])
-
-
 @app.get("/events/health")
 def health():
     return {"status": "ok"}
+
+
+app.include_router(venue.router, prefix="/events/venues", tags=["Venues"])
+app.include_router(zone.router, prefix="/events/zones", tags=["Zones"])
+app.include_router(seat.router, prefix="/events/seats", tags=["Seats"])
+app.include_router(event.router, prefix="/events", tags=["Events"])

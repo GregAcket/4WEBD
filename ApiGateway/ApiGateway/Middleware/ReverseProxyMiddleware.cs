@@ -37,7 +37,7 @@ public class ReverseProxyMiddleware(RequestDelegate next, IHttpClientFactory htt
         var httpClient = httpClientFactory.CreateClient("proxy");
 
         // Construire l'URL cible
-        var targetUri = new Uri(targetBaseUrl + context.Request.Path + context.Request.QueryString);
+        var targetUri = new Uri(targetBaseUrl.TrimEnd('/') + context.Request.Path + context.Request.QueryString);
 
         // Copier la requête
         var requestMessage = new HttpRequestMessage

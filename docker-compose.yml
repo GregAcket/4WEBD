@@ -44,6 +44,8 @@ services:
   event:
     build: ./event
     image: event
+    env_file:
+      - .env
     environment:
       DATABASE_URL: sqlite:////data/event_database.db
       RABBITMQ_HOST: rabbitmq

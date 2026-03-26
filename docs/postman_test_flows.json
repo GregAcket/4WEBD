@@ -1,0 +1,1171 @@
+{
+  "info": {
+    "_postman_id": "4webd-booking-test-flows",
+    "name": "4WEBD Booking — Test Flows",
+    "description": "Scénarios de test bout-en-bout pour la plateforme Booking.\n\n**Ordre d'exécution :**\n- **A** — Initialisation Admin (setup du premier admin + création d'un Operator)\n- **B** — Setup événement par l'Operator (venue, zones, sièges, événement)\n- **C** — Parcours utilisateur (inscription, achat, annulation)\n- **D** — Contrôle accès Operator (marquer un ticket comme utilisé)\n\n**Note bootstrap Admin (A3) :** Le endpoint `PATCH /role` requiert le rôle Admin. Pour le premier démarrage sans seed, promouvoir le compte directement en base ou utiliser un compte admin existant pour exécuter A3.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "default",
+      "description": "API Gateway base URL"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@booking.test",
+      "type": "default",
+      "description": "Email du compte admin (futur admin)"
+    },
+    {
+      "key": "adminPassword",
+      "value": "AdminPass@123!",
+      "type": "default",
+      "description": "Mot de passe du compte admin"
+    },
+    {
+      "key": "operatorEmail",
+      "value": "operator@booking.test",
+      "type": "default",
+      "description": "Email du compte operator"
+    },
+    {
+      "key": "operatorPassword",
+      "value": "OperatorPass@123!",
+      "type": "default",
+      "description": "Mot de passe du compte operator"
+    },
+    {
+      "key": "userEmail",
+      "value": "user@booking.test",
+      "type": "default",
+      "description": "Email du compte utilisateur final"
+    },
+    {
+      "key": "userPassword",
+      "value": "UserPass@123!",
+      "type": "default",
+      "description": "Mot de passe du compte utilisateur"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "default",
+      "description": "JWT Admin — auto-set par A2 et A4"
+    },
+    {
+      "key": "adminUserId",
+      "value": "",
+      "type": "default",
+      "description": "UUID de l'admin — auto-set par A2 (sub du JWT)"
+    },
+    {
+      "key": "adminSessionUid",
+      "value": "",
+      "type": "default",
+      "description": "Session UUID Admin — auto-set par A2 et A4"
+    },
+    {
+      "key": "operatorId",
+      "value": "",
+      "type": "default",
+      "description": "UUID de l'operator — non auto-set (RegisterOperator ne retourne pas d'uid). Utiliser GET /api/users si nécessaire."
+    },
+    {
+      "key": "operatorToken",
+      "value": "",
+      "type": "default",
+      "description": "JWT Operator — auto-set par B1"
+    },
+    {
+      "key": "operatorUserId",
+      "value": "",
+      "type": "default",
+      "description": "UUID de l'operator — auto-set par B1 (sub du JWT)"
+    },
+    {
+      "key": "operatorSessionUid",
+      "value": "",
+      "type": "default",
+      "description": "Session UUID Operator — auto-set par B1"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "default",
+      "description": "UUID de l'utilisateur final — auto-set par C2 (sub du JWT)"
+    },
+    {
+      "key": "userToken",
+      "value": "",
+      "type": "default",
+      "description": "JWT User — auto-set par C2"
+    },
+    {
+      "key": "userSessionUid",
+      "value": "",
+      "type": "default",
+      "description": "Session UUID User — auto-set par C2"
+    },
+    {
+      "key": "venueId",
+      "value": "",
+      "type": "default",
+      "description": "UUID du venue — auto-set par B2"
+    },
+    {
+      "key": "zoneVipId",
+      "value": "",
+      "type": "default",
+      "description": "UUID de la zone VIP — auto-set par B3"
+    },
+    {
+      "key": "zoneStandardId",
+      "value": "",
+      "type": "default",
+      "description": "UUID de la zone Standard — auto-set par B4"
+    },
+    {
+      "key": "seatVipId",
+      "value": "",
+      "type": "default",
+      "description": "UUID du 1er siège VIP — auto-set par B5"
+    },
+    {
+      "key": "seatStandardId",
+      "value": "",
+      "type": "default",
+      "description": "UUID du siège Standard — auto-set par B6"
+    },
+    {
+      "key": "eventId",
+      "value": "",
+      "type": "default",
+      "description": "UUID de l'événement — auto-set par B7"
+    },
+    {
+      "key": "ticketId",
+      "value": "",
+      "type": "default",
+      "description": "UUID du ticket — auto-set par C5"
+    }
+  ],
+  "item": [
+    {
+      "name": "A — Setup Admin",
+      "description": "Création et configuration du premier compte Admin, puis création d'un compte Operator.",
+      "item": [
+        {
+          "name": "A1 — Register (futur admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('A1 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('A1 — Inscription réussie', function () {",
+                  "        pm.expect(res).to.have.property('success');",
+                  "        pm.expect(res.success).to.be.true;",
+                  "    });",
+                  "    console.log('A1 — Register OK. Le userId sera extrait du JWT lors du Login (A2).');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/Register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "Register"]
+            },
+            "description": "Crée le compte qui deviendra admin.\n\n**Retourne :** `{ uid, email, creationDate }`\n\nLe script sauvegarde automatiquement `{{adminUserId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "A2 — Login (obtenir token User)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('A2 — Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('A2 — Response contient accessToken et sessionUid', function () {",
+                  "        pm.expect(res).to.have.property('accessToken');",
+                  "        pm.expect(res).to.have.property('sessionUid');",
+                  "    });",
+                  "    pm.collectionVariables.set('adminToken', res.accessToken);",
+                  "    pm.collectionVariables.set('adminSessionUid', res.sessionUid);",
+                  "    try {",
+                  "        const payload = JSON.parse(atob(res.accessToken.split('.')[1]));",
+                  "        pm.collectionVariables.set('adminUserId', payload.sub || '');",
+                  "        pm.test('A2 — Rôle actuel est User', function () {",
+                  "            pm.expect(payload.role).to.be.undefined.or.to.equal('User');",
+                  "        });",
+                  "        console.log('A2 — Login OK. Rôle:', payload.role, '| userId:', payload.sub);",
+                  "    } catch (e) {",
+                  "        console.warn('A2 — Impossible de décoder le JWT:', e);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/Login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "Login"]
+            },
+            "description": "Connexion avec le compte fraîchement créé (rôle User).\n\nLe script sauvegarde automatiquement :\n- `{{adminToken}}` — JWT Bearer token\n- `{{adminSessionUid}}` — session UUID\n- `{{adminUserId}}` — UUID depuis le claim `sub` du JWT"
+          },
+          "response": []
+        },
+        {
+          "name": "A3 — Se promouvoir Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('A3 — Status 204 No Content (rôle mis à jour)', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 204) {",
+                  "    console.log('A3 — Promotion Admin OK. Re-login nécessaire (A4) pour obtenir un token avec le nouveau rôle.');",
+                  "}",
+                  "",
+                  "if (pm.response.code === 403) {",
+                  "    console.warn('A3 — 403 Forbidden : le endpoint /role requiert le rôle Admin.',",
+                  "        'Pour bootstrapper : promouvoir directement en base ou utiliser un compte admin existant.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Admin\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{adminUserId}}/role",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{adminUserId}}", "role"]
+            },
+            "description": "Promotion du compte en Admin.\n\n**Requiert le rôle Admin.** Sur un système vide, bootstrapper la promotion directement en base de données, puis relancer A2 pour avoir un token Admin avant d'exécuter cette étape.\n\nUtilise `{{adminToken}}` (Bearer) et `{{adminUserId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "A4 — Re-Login (obtenir token Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('A4 — Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    pm.collectionVariables.set('adminToken', res.accessToken);",
+                  "    pm.collectionVariables.set('adminSessionUid', res.sessionUid);",
+                  "    try {",
+                  "        const payload = JSON.parse(atob(res.accessToken.split('.')[1]));",
+                  "        pm.test('A4 — Rôle est désormais Admin', function () {",
+                  "            pm.expect(payload.role).to.equal('Admin');",
+                  "        });",
+                  "        console.log('A4 — Re-Login OK. Rôle confirmé:', payload.role);",
+                  "    } catch (e) {",
+                  "        console.warn('A4 — Impossible de décoder le JWT:', e);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/Login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "Login"]
+            },
+            "description": "Nouvelle connexion pour obtenir un JWT avec le claim `role: Admin`.\n\nLe script met à jour `{{adminToken}}` et vérifie que le rôle est bien `Admin`."
+          },
+          "response": []
+        },
+        {
+          "name": "A5 — Register Operator [Admin]",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('A5 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('A5 — Compte Operator créé avec succès', function () {",
+                  "        pm.expect(res).to.have.property('success');",
+                  "        pm.expect(res.success).to.be.true;",
+                  "    });",
+                  "    console.log('A5 — Compte Operator créé avec rôle Operator. Login en B1 pour obtenir le token Operator.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{operatorEmail}}\",\n  \"password\": \"{{operatorPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/RegisterOperator",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "RegisterOperator"]
+            },
+            "description": "L'Admin crée un compte Operator via l'endpoint dédié — le rôle `Operator` est assigné directement à la création.\n\n**Requiert le rôle Admin** (token `{{adminToken}}`).\n\nRetourne `{ success: true }`. Le userId Operator sera extrait du JWT lors du Login (B1)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "B — Setup événement (Operator)",
+      "description": "L'Operator se connecte, crée la structure de l'événement : venue, zones VIP/Standard, sièges, puis publie l'événement.",
+      "item": [
+        {
+          "name": "B1 — Login Operator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('B1 — Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    pm.collectionVariables.set('operatorToken', res.accessToken);",
+                  "    pm.collectionVariables.set('operatorSessionUid', res.sessionUid);",
+                  "    try {",
+                  "        const payload = JSON.parse(atob(res.accessToken.split('.')[1]));",
+                  "        pm.collectionVariables.set('operatorUserId', payload.sub || '');",
+                  "        pm.test('B1 — Rôle est Operator', function () {",
+                  "            pm.expect(payload.role).to.equal('Operator');",
+                  "        });",
+                  "        console.log('B1 — Login Operator OK. Rôle:', payload.role, '| userId:', payload.sub);",
+                  "    } catch (e) {",
+                  "        console.warn('B1 — Impossible de décoder le JWT:', e);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{operatorEmail}}\",\n  \"password\": \"{{operatorPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/Login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "Login"]
+            },
+            "description": "Connexion de l'Operator pour obtenir son JWT.\n\nLe script sauvegarde :\n- `{{operatorToken}}` — JWT Bearer\n- `{{operatorSessionUid}}` — session UUID\n- `{{operatorUserId}}` — UUID depuis le claim `sub`\n\nVérifie que le rôle dans le JWT est bien `Operator`."
+          },
+          "response": []
+        },
+        {
+          "name": "B2 — Créer un Venue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('B2 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('B2 — Response contient id', function () {",
+                  "        pm.expect(res).to.have.property('id');",
+                  "    });",
+                  "    pm.collectionVariables.set('venueId', res.id || '');",
+                  "    console.log('B2 — Venue créé. venueId:', res.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Zénith de Paris\",\n  \"total_capacity\": 6300\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/venues",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "venues"]
+            },
+            "description": "Crée la salle/venue qui accueillera l'événement.\n\nLe script sauvegarde `{{venueId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "B3 — Créer une Zone VIP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('B3 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('B3 — Response contient id', function () {",
+                  "        pm.expect(res).to.have.property('id');",
+                  "    });",
+                  "    pm.collectionVariables.set('zoneVipId', res.id || '');",
+                  "    console.log('B3 — Zone VIP créée. zoneVipId:', res.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venue_id\": \"{{venueId}}\",\n  \"name\": \"Tribune VIP\",\n  \"price_category\": \"vip\",\n  \"price\": 149.99\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/zones",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "zones"]
+            },
+            "description": "Crée la zone VIP dans le venue créé en B2.\n\nUtilise `{{venueId}}`. Le script sauvegarde `{{zoneVipId}}`.\n\nLes sièges de cette zone hériteront du prix `149.99`."
+          },
+          "response": []
+        },
+        {
+          "name": "B4 — Créer une Zone Standard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('B4 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('B4 — Response contient id', function () {",
+                  "        pm.expect(res).to.have.property('id');",
+                  "    });",
+                  "    pm.collectionVariables.set('zoneStandardId', res.id || '');",
+                  "    console.log('B4 — Zone Standard créée. zoneStandardId:', res.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venue_id\": \"{{venueId}}\",\n  \"name\": \"Pelouse\",\n  \"price_category\": \"standard\",\n  \"price\": 49.99\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/zones",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "zones"]
+            },
+            "description": "Crée la zone Standard dans le venue créé en B2.\n\nUtilise `{{venueId}}`. Le script sauvegarde `{{zoneStandardId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "B5 — Créer siège VIP — V1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('B5 V1 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    pm.collectionVariables.set('seatVipId', res.id || '');",
+                  "    console.log('B5 — Siège VIP V1 créé. seatVipId:', res.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": \"{{zoneVipId}}\",\n  \"label\": \"V1\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/seats",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats"]
+            },
+            "description": "Crée le siège VIP `V1` dans la zone VIP.\n\nUtilise `{{zoneVipId}}`. Le script sauvegarde `{{seatVipId}}` (utilisé pour l'achat en C5)."
+          },
+          "response": []
+        },
+        {
+          "name": "B5 — Créer siège VIP — V2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('B5 V2 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    console.log('B5 — Siège VIP V2 créé. id:', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": \"{{zoneVipId}}\",\n  \"label\": \"V2\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/seats",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats"]
+            },
+            "description": "Crée le siège VIP `V2` dans la zone VIP."
+          },
+          "response": []
+        },
+        {
+          "name": "B5 — Créer siège VIP — V3",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('B5 V3 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    console.log('B5 — Siège VIP V3 créé. id:', pm.response.json().id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": \"{{zoneVipId}}\",\n  \"label\": \"V3\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/seats",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats"]
+            },
+            "description": "Crée le siège VIP `V3` dans la zone VIP."
+          },
+          "response": []
+        },
+        {
+          "name": "B6 — Créer un siège Standard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('B6 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    pm.collectionVariables.set('seatStandardId', res.id || '');",
+                  "    console.log('B6 — Siège Standard S1 créé. seatStandardId:', res.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": \"{{zoneStandardId}}\",\n  \"label\": \"S1\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/seats",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats"]
+            },
+            "description": "Crée le siège Standard `S1` dans la zone Standard.\n\nUtilise `{{zoneStandardId}}`. Le script sauvegarde `{{seatStandardId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "B7 — Créer un événement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('B7 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('B7 — Response contient id', function () {",
+                  "        pm.expect(res).to.have.property('id');",
+                  "    });",
+                  "    pm.collectionVariables.set('eventId', res.id || '');",
+                  "    console.log('B7 — Événement créé. eventId:', res.id, '| status:', res.status);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"concert-zenith-2026\",\n  \"name\": \"Grand Concert Zénith 2026\",\n  \"description\": \"Une soirée inoubliable au Zénith de Paris.\",\n  \"venue_id\": \"{{venueId}}\",\n  \"start_date\": \"2026-06-15T19:00:00Z\",\n  \"end_date\": \"2026-06-15T23:30:00Z\",\n  \"max_capacity\": 6300,\n  \"status\": \"published\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Crée et publie l'événement dans le venue créé en B2.\n\n**Requiert Operator ou Admin** (`{{operatorToken}}`).\n\nLe script sauvegarde `{{eventId}}`.\n\nLe `slug` doit être unique — modifier si l'événement existe déjà."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "C — Parcours utilisateur",
+      "description": "Un utilisateur final s'inscrit, se connecte, consulte les événements, achète un ticket VIP, le consulte, puis l'annule.",
+      "item": [
+        {
+          "name": "C1 — Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('C1 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    console.log('C1 — Compte utilisateur créé. uid:', res.uid);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/Register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "Register"]
+            },
+            "description": "Inscription d'un compte utilisateur final."
+          },
+          "response": []
+        },
+        {
+          "name": "C2 — Login User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('C2 — Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    pm.collectionVariables.set('userToken', res.accessToken);",
+                  "    pm.collectionVariables.set('userSessionUid', res.sessionUid);",
+                  "    try {",
+                  "        const payload = JSON.parse(atob(res.accessToken.split('.')[1]));",
+                  "        pm.collectionVariables.set('userId', payload.sub || '');",
+                  "        pm.test('C2 — Rôle est User', function () {",
+                  "            pm.expect(payload.role).to.equal('User');",
+                  "        });",
+                  "        console.log('C2 — Login User OK. userId:', payload.sub);",
+                  "    } catch (e) {",
+                  "        console.warn('C2 — Impossible de décoder le JWT:', e);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/Login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "Login"]
+            },
+            "description": "Connexion de l'utilisateur final.\n\nLe script sauvegarde :\n- `{{userToken}}` — JWT Bearer\n- `{{userSessionUid}}` — session UUID\n- `{{userId}}` — UUID depuis le claim `sub`"
+          },
+          "response": []
+        },
+        {
+          "name": "C3 — Consulter les événements disponibles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('C3 — Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    const events = res.items || res;",
+                  "    pm.test('C3 — Au moins 1 événement publié visible', function () {",
+                  "        pm.expect(Array.isArray(events)).to.be.true;",
+                  "        pm.expect(events.length).to.be.greaterThan(0);",
+                  "    });",
+                  "    console.log('C3 — Événements disponibles:', events.length, '| Premier:', events[0]?.name);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?status=published&offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"],
+              "query": [
+                { "key": "status", "value": "published", "description": "Filtrer sur les événements publiés" },
+                { "key": "offset", "value": "0" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "Liste les événements avec le statut `published`.\n\nEndpoint public — pas d'authentification requise."
+          },
+          "response": []
+        },
+        {
+          "name": "C4 — Consulter les sièges disponibles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('C4 — Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    const seats = res.items || res;",
+                  "    pm.test('C4 — Des sièges VIP sont présents', function () {",
+                  "        pm.expect(Array.isArray(seats)).to.be.true;",
+                  "        pm.expect(seats.length).to.be.greaterThan(0);",
+                  "    });",
+                  "    const vip = seats.filter(s => s.zone_name && s.zone_name.toLowerCase().includes('vip'));",
+                  "    console.log('C4 — Sièges totaux:', seats.length, '| Sièges VIP:', vip.length);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/seats?zone_id={{zoneVipId}}&offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats"],
+              "query": [
+                { "key": "zone_id", "value": "{{zoneVipId}}", "description": "Filtrer sur la zone VIP" },
+                { "key": "offset", "value": "0" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "Liste les sièges de la zone VIP.\n\nLa réponse inclut `price` et `zone_name` hérités de la zone.\nEndpoint public — pas d'authentification requise."
+          },
+          "response": []
+        },
+        {
+          "name": "C5 — Acheter un ticket VIP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('C5 — Status 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('C5 — Ticket créé avec statut pending_payment ou purchased', function () {",
+                  "        pm.expect(['pending_payment', 'purchased']).to.include(res.status);",
+                  "    });",
+                  "    pm.collectionVariables.set('ticketId', res.id || '');",
+                  "    console.log('C5 — Ticket acheté. ticketId:', res.id, '| status:', res.status);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{eventId}}\",\n  \"seat_id\": \"{{seatVipId}}\",\n  \"customer_email\": \"{{userEmail}}\",\n  \"card_token\": \"tok_visa\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tickets/buy",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "buy"]
+            },
+            "description": "Achat d'un ticket VIP pour l'événement.\n\n**Requiert Bearer token** (`{{userToken}}`). Le gateway injecte automatiquement `X-User-Id` et `X-Stripe-Customer-Id`.\n\n- `seat_id` → `{{seatVipId}}` (siège VIP V1 créé en B5)\n- `card_token` → `tok_visa` (token Stripe de test)\n\nStatut initial : `pending_payment` → évolue vers `purchased` ou `payment_failed` après traitement RabbitMQ.\n\nLe script sauvegarde `{{ticketId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "C6 — Consulter son ticket",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('C6 — Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('C6 — Ticket appartient à l\\'utilisateur', function () {",
+                  "        pm.expect(res.user_id).to.equal(pm.collectionVariables.get('userId'));",
+                  "    });",
+                  "    pm.test('C6 — Ticket concerne le bon événement', function () {",
+                  "        pm.expect(res.event_id).to.equal(pm.collectionVariables.get('eventId'));",
+                  "    });",
+                  "    console.log('C6 — Ticket récupéré. status:', res.status, '| seat_id:', res.seat_id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "{{ticketId}}"]
+            },
+            "description": "Consultation du ticket acheté en C5.\n\nUtilise `{{ticketId}}`. Le script vérifie que le ticket appartient bien à `{{userId}}` et concerne `{{eventId}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "C7 — Annuler son ticket",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('C7 — Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('C7 — Statut est cancelled ou cancellation_pending', function () {",
+                  "        pm.expect(['cancelled', 'cancellation_pending']).to.include(res.status);",
+                  "    });",
+                  "    console.log('C7 — Ticket annulé. Nouveau statut:', res.status);",
+                  "    if (res.status === 'cancellation_pending') {",
+                  "        console.log('C7 — Remboursement en attente via RabbitMQ (payment.refund).');",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "{{ticketId}}", "cancel"]
+            },
+            "description": "Annulation du ticket acheté en C5.\n\n**Requiert Bearer token** (`{{userToken}}`) — un utilisateur ne peut annuler que ses propres tickets.\n\nComportement :\n- Ticket `purchased` avec `payment_intent_id` → statut `cancellation_pending` + message `payment.refund` envoyé à RabbitMQ\n- Ticket `pending_payment` ou `payment_failed` → statut `cancelled` immédiatement"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "D — Contrôle accès (Operator)",
+      "description": "L'Operator scanne et marque un ticket comme utilisé à l'entrée de l'événement.",
+      "item": [
+        {
+          "name": "D1 — Marquer un ticket comme utilisé [Operator]",
+          "event": [
+            {
+              "listen": "pre-request",
+              "script": {
+                "exec": [
+                  "// D1 nécessite un ticket avec le statut 'purchased'.",
+                  "// Si C7 a annulé le ticket, relancer C5 (acheter un nouveau ticket) avant d'exécuter D1.",
+                  "const ticketId = pm.collectionVariables.get('ticketId');",
+                  "if (!ticketId) {",
+                  "    console.warn('D1 — ticketId non défini. Exécuter C5 d\\'abord.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('D1 — Status 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    pm.test('D1 — Statut du ticket est used', function () {",
+                  "        pm.expect(res.status).to.equal('used');",
+                  "    });",
+                  "    console.log('D1 — Ticket marqué comme utilisé. ticketId:', pm.collectionVariables.get('ticketId'));",
+                  "}",
+                  "",
+                  "if (pm.response.code === 403) {",
+                  "    console.warn('D1 — 403 Forbidden : requiert le rôle Operator ou Admin ({{operatorToken}}).');",
+                  "}",
+                  "",
+                  "if (pm.response.code === 422) {",
+                  "    console.warn('D1 — 422 : le ticket est peut-être déjà used, cancelled ou cancellation_pending.',",
+                  "        'Acheter un nouveau ticket (C5) avec un siège différent et réessayer.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{operatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/use",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "{{ticketId}}", "use"]
+            },
+            "description": "Marque un ticket comme utilisé (scan à l'entrée).\n\n**Requiert Operator ou Admin** (`{{operatorToken}}`).\n\nConditions :\n- Le ticket doit être au statut `purchased`\n- Ne peut pas être appliqué à un ticket `cancelled`, `cancellation_pending` ou déjà `used`\n\n⚠️ Si le ticket a été annulé en C7, racheter un ticket (C5) avec un autre siège VIP (ex: V2 → mettre à jour `{{seatVipId}}`) avant d'exécuter D1."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

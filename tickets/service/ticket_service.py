@@ -31,7 +31,7 @@ def _get_event(event_id: uuid.UUID) -> dict:
 
 def _get_seat(seat_id: uuid.UUID) -> dict:
     try:
-        response = httpx.get(f"{EVENT_SERVICE_URL}/seats/{seat_id}", timeout=5.0)
+        response = httpx.get(f"{EVENT_SERVICE_URL}/events/seats/{seat_id}", timeout=5.0)
         if response.status_code == 404:
             raise HTTPException(status_code=404, detail="Seat not found")
         response.raise_for_status()
@@ -67,7 +67,9 @@ def get_ticket(session: Session, ticket_id: uuid.UUID) -> Ticket:
     return ticket
 
 
-def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID, stripe_customer_id: str) -> Ticket:
+def buy_ticket(
+    session: Session, body: TicketBuy, user_id: uuid.UUID, stripe_customer_id: str
+) -> Ticket:
     event = _get_event(body.event_id)
     if event.get("status") == "cancelled":
         raise HTTPException(status_code=409, detail="Event is cancelled")
@@ -114,10 +116,11 @@ def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID, stripe_cus
             "amount": float(cost),
             "event_name": event.get("name") or str(body.event_id),
             "event_description": event.get("description") or "",
-            "event_date": event.get("start_date") or datetime.now(timezone.utc).isoformat(),
+            "event_date": event.get("start_date")
+            or datetime.now(timezone.utc).isoformat(),
             "event_location": event.get("location") or "",
-            "seat_label": seat.label,
-            "zone_name": zone.name,
+            "seat_label": seat.get("label") or str(seat.get("id")),
+            "zone_name": seat.get("zone", {}).get("name") or "",
         },
     )
 
@@ -129,7 +132,9 @@ def cancel_ticket(session: Session, ticket_id: uuid.UUID, user_id: uuid.UUID) ->
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
     if ticket.user_id != user_id:
-        raise HTTPException(status_code=403, detail="You can only cancel your own tickets")
+        raise HTTPException(
+            status_code=403, detail="You can only cancel your own tickets"
+        )
     if ticket.status in (TicketStatus.CANCELLED, TicketStatus.CANCELLATION_PENDING):
         raise HTTPException(status_code=409, detail="Ticket is already cancelled")
     if ticket.status == TicketStatus.USED:
