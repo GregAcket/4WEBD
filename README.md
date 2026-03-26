@@ -34,7 +34,7 @@
 ## A propos du projet
 
 <!-- ajouter description -->
-L'application Bookin est une application en microservices de gestion d'une  billetterie de concerts et d'événements, pensée aussi bien pour les petites structures (écoles, événements locaux) que pour les tournées internationales.
+L'application Booking est une application en microservices de gestion d'une  billetterie de concerts et d'événements, pensée aussi bien pour les petites structures (écoles, événements locaux) que pour les tournées internationales.
 
 Le système expose un ensemble d'APIs RESTful couvrant le cycle de vie complet de la billetterie :
 
@@ -42,6 +42,7 @@ Le système expose un ensemble d'APIs RESTful couvrant le cycle de vie complet d
 - **Utilisateurs** : Gestion CRUD complète des comptes et profils utilisateurs
 - **Authentification & Autorisation** : Connexion sécurisée, authentification par token (JWT) et contrôle d'accès basé sur les rôles
 - **Achat de billets** : Parcours d'achat complet
+- **Notification** : Service complet de notifications par e-mail
 
 <br/>
 Les APIs ont été développées à l'aide des technologies suivantes : 
