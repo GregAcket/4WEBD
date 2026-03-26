@@ -1,10 +1,5 @@
 using NotificationService;
 using NotificationService.Workers;
-using System.Reflection;
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.OpenApi.Models;
-using Swashbuckle.AspNetCore.Filters;
 using DotNetEnv;
 using Data;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +7,6 @@ using Services.Interfaces;
 using Services.Services;
 using Models.Settings;
 using System.Globalization;
-using System.Text.Json.Serialization;
 using Repositories.Interfaces;
 using Repositories.Repositories;
 
@@ -35,9 +29,6 @@ var app = builder.Build();
 
 // Application automatique des migrations
 await app.ApplyMigrationsAsync();
-
-// Configuration des middlewares
-app.ConfigureMiddleWares();
 
 // Lancement de l'application
 await app.RunAsync();
@@ -75,47 +66,6 @@ namespace NotificationService
     {
         public static void ConfigureServices(this WebApplicationBuilder builder)
         {
-
-            builder.Services.AddAuthorization();
-
-            builder.Services.AddRateLimiter(options =>
-            {
-                options.AddFixedWindowLimiter("Fixed", config =>
-                {
-                    config.Window = TimeSpan.FromMinutes(1);
-                    config.PermitLimit = 100;
-                    config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-                    config.QueueLimit = 0;
-                });
-            });
-
-            builder.Services.AddControllers().AddJsonOptions(o =>
-            {
-                o.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
-                o.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
-            });
-
-            builder.Services.AddEndpointsApiExplorer();
-
-
-            // SWAGGER
-
-            builder.Services.AddSwaggerGen(c =>
-            {
-                c.SwaggerDoc("v1", new OpenApiInfo { Title = "4CITE", Version = "v1" });
-                string xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-                string xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-                c.IncludeXmlComments(xmlPath);
-
-                c.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
-                {
-                    In = ParameterLocation.Header,
-                    Name = "Authorization",
-                    Type = SecuritySchemeType.ApiKey
-                });
-                c.OperationFilter<SecurityRequirementsOperationFilter>();
-            });
-
             // EF DbContext
             var dbConnection = Environment.GetEnvironmentVariable("NOTIFICATION_DB")
                 ?? throw new InvalidOperationException("NOTIFICATION_DB environment variable is not set.");
@@ -164,29 +114,6 @@ namespace NotificationService
             using var scope = app.Services.CreateScope();
             var notificationContext = scope.ServiceProvider.GetRequiredService<NotificationContext>();
             await notificationContext.Database.MigrateAsync();
-        }
-    }
-
-    #endregion
-
-    #region Middlewares
-
-    public static class MiddleWareConfiguration
-    {
-        public static void ConfigureMiddleWares(this WebApplication app)
-        {
-            if (app.Environment.IsDevelopment())
-            {
-                app.UseSwagger();
-                app.UseSwaggerUI();
-            }
-
-            app.UseRateLimiter();
-
-            app.UseAuthentication();
-            app.UseAuthorization();
-
-            app.MapControllers().RequireRateLimiting("Fixed");
         }
     }
 

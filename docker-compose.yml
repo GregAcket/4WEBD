@@ -28,6 +28,8 @@ services:
   auth-service:
     build: ./AuthService
     restart: always
+    ports:
+      - "5001:8080"
     env_file:
       - .env
     networks:
@@ -36,6 +38,8 @@ services:
   user-service:
     build: ./UserService
     restart: always
+    ports:
+      - "5002:8080"
     env_file:
       - .env
     networks:
@@ -44,6 +48,8 @@ services:
   event:
     build: ./event
     image: event
+    ports:
+      - "5003:8080"
     env_file:
       - .env
     environment:
@@ -65,6 +71,8 @@ services:
   tickets:
     build: ./tickets
     image: tickets
+    ports:
+      - "5004:8080"
     env_file:
       - .env
     environment:
@@ -127,6 +135,8 @@ services:
     image: rabbitmq:3-management-alpine
     ports:
       - "15672:15672"
+    env_file:
+      - .env
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}

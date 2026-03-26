@@ -101,6 +101,14 @@ Les seuls prérequis pour lancer le projet sont :
 > TICKETS_SERVICE_URL = http://tickets:8080/ <br/>
 > RABBITMQ = http://localhost:15672/
 
+> La documentation des endpoints des API sera disponible sur :
+>
+> auth-service = http://localhost:5001/swagger<br/>
+> user-service = http://localhost:5002/swagger<br/>
+> event = http://localhost:5003/docs<br/>
+> tickets = http://localhost:5004/docs<br/>
+> notification-service = http://localhost:5005/swagger
+
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ## Usage
@@ -141,95 +149,100 @@ Lancer le projet en utilisant le docker compose :
 [Stripe-badge]: https://img.shields.io/badge/Stripe-635BFF?style=for-the-badge&logo=stripe&logoColor=white
 [Stripe-url]: https://stripe.com/
 [JWT-badge]: https://img.shields.io/badge/JWT-000000?style=for-the-badge&logo=jsonwebtokens&logoColor=white
-
 [JWT-url]: https://jwt.io/
 
-'''mermaid
-graph TD
-CLIENT["🌐 Client\nPostman / Browser"]
+```ascii
+                                CLIENT (Postman / Browser)
+                                           │
+                                           │ HTTP :8080
+                                           ▼
+                              ┌────────────────────────┐
+                              │         NGINX          │
+                              │     (Load Balancer)    │
+                              └────────────┬───────────┘
+                                           │
+                          ┌────────────────┴────────────────┐
+                          ▼                                 ▼
+               ┌──────────────────┐             ┌──────────────────┐
+               │   API Gateway    │             │   API Gateway    │
+               │   (replica 1)    │             │   (replica 2)    │
+               │  JWT validation  │             │  JWT validation  │
+               │  Header inject.  │             │  Header inject.  │
+               │  X-User-Id       │             │  X-User-Id       │
+               │  X-User-Role     │             │  X-User-Role     │
+               │  X-Stripe-Cust.  │             │  X-Stripe-Cust.  │
+               └────────┬─────────┘             └────────┬─────────┘
+                        │                                │
+                        └────────────┬───────────────────┘
+                                     │ reverse proxy
+           ┌─────────────────────────┼─────────────────────────┐
+           │                         │                         │
+           ▼                         ▼                         ▼
+  ┌─────────────────┐     ┌──────────────────┐     ┌──────────────────┐
+  │   AuthService   │     │   UserService    │     │  EventService    │
+  │    (C# .NET)    │     │    (C# .NET)     │     │ (Python/FastAPI) │
+  │                 │     │                  │     │                  │
+  │ /api/auth/*     │     │ /api/users/*     │     │ /events/*        │
+  │  register       │     │  CRUD users      │     │  CRUD events     │
+  │  login          │     │  change role     │     │  publish/cancel  │
+  │  refresh        │     │  stripe uid      │     │                  │
+  │  logout         │────▶│  (at register)   │     └────────┬─────────┘
+  └────────┬────────┘     └────────┬─────────┘              │
+           │                       │                         │
+           ▼                       ▼                         ▼
+  ┌─────────────────┐     ┌──────────────────┐     ┌──────────────────┐
+  │     AuthDB      │     │     UserDB       │     │    EventDB       │
+  │  (SQL Server)   │     │  (SQL Server)    │     │    (SQLite)      │
+  │  users + hash   │     │  users + roles   │     │    events        │
+  │  sessions       │     │  stripe IDs      │     │                  │
+  └─────────────────┘     └──────────────────┘     └──────────────────┘
 
-        subgraph INFRA["Infrastructure"]
-            NGINX["⚖️ Nginx\nLoad Balancer :8080"]
-            GW1["🔀 API Gateway replica 1\nJWT validation\nX-User-Id / X-User-Role\nX-Stripe-Customer-Id"]
-            GW2["🔀 API Gateway replica 2\nJWT validation\nX-User-Id / X-User-Role\nX-Stripe-Customer-Id"]
-        end
+           ┌──────────────────────────────────────────────────┐
+           │                 TicketsService                   │
+           │               (Python/FastAPI)                   │
+           │                                                  │
+           │  /tickets/*   buy / cancel / use / list          │
+           │                                                  │
+           │  ┌────────────────────────────────────────────┐  │
+           │  │           Payment Worker (thread)          │  │
+           │  │  payment.process ──▶ Stripe ──▶ result     │  │
+           │  │  refund.process  ──▶ Stripe refund         │  │
+           │  │  event.cancelled ──▶ auto-cancel tickets   │  │
+           │  └────────────────────────────────────────────┘  │
+           └──────────┬────────────────────┬──────────────────┘
+                      │                    │
+                      ▼                    ▼
+           ┌──────────────────┐  ┌──────────────────┐
+           │    TicketsDB     │  │     RabbitMQ     │
+           │    (SQLite)      │  │                  │
+           │  tickets +       │  │ payment.process  │
+           │  payment IDs     │  │ payment.refund   │
+           └──────────┬───────┘  │ event.cancelled  │
+                      │          │ ticket.notif.    │
+                      │          └────────┬─────────┘
+                      │                   │
+           ┌──────────▼───────┐           ▼
+           │  tickets-backup  │  ┌──────────────────┐
+           │  (Alpine cron)   │  │ NotificationSvc  │
+           │                  │  │   (C# .NET)      │
+           │  every 12h       │  │                  │
+           │  keep last 4     │  │  email confirm.  │
+           └──────────────────┘  │  email rejet     │
+                                 └────────┬─────────┘
+                                          │
+                         ┌────────────────┴────────────────┐
+                         ▼                                 ▼
+               ┌──────────────────┐             ┌──────────────────┐
+               │   NotifDB        │             │   SMTP Server    │
+               │  (SQL Server)    │             │                  │
+               │  email history   │             │  sends emails    │
+               └──────────────────┘             └──────────────────┘
 
-        subgraph DOTNET["Services .NET (C#)"]
-            AUTH["🔐 AuthService\n/api/auth/*\nregister · login\nrefresh · logout"]
-            USER["👤 UserService\n/api/users/*\nCRUD · roles\nStripe UID"]
-            NOTIF["📧 NotificationService\nemail confirmation\nemail rejet"]
-        end
+                              ┌──────────────────┐
+                              │   Stripe API     │
+                              │  (external)      │
+                              │  payments        │
+                              │  refunds         │
+                              └──────────────────┘
 
-        subgraph PYTHON["Services Python (FastAPI)"]
-            EVENT["📅 EventService\n/events/*\nCRUD événements\npublish · cancel"]
-            TICKETS["🎟️ TicketsService\n/tickets/*\nbuy · cancel · use"]
-            WORKER["⚙️ Payment Worker\nthread interne\npayment · refund\nevent.cancelled"]
-        end
-
-        subgraph DATABASES["Bases de données"]
-            AUTHDB[("🗄️ AuthDB\nSQL Server\nusers · sessions")]
-            USERDB[("🗄️ UserDB\nSQL Server\nusers · roles\nStripe IDs")]
-            NOTIFDB[("🗄️ NotifDB\nSQL Server\nhistorique emails")]
-            EVENTDB[("🗄️ EventDB\nSQLite\névénements")]
-            TICKETSDB[("🗄️ TicketsDB\nSQLite\ntickets · paiements")]
-        end
-
-        subgraph MESSAGING["Messagerie"]
-            RABBIT["🐇 RabbitMQ\npayment.process\npayment.refund\nevent.cancelled\nticket.notification"]
-        end
-
-        subgraph EXTERNAL["Services externes"]
-            STRIPE["💳 Stripe API\npaiements\nremboursements"]
-            SMTP["📮 SMTP\ngreg-dev.com\nenvoi emails"]
-        end
-
-        BACKUP["💾 tickets-backup\nAlpine cron\ntoutes les 12h\n4 derniers backups"]
-
-        %% Flux client → infra
-        CLIENT -->|"HTTP :8080"| NGINX
-        NGINX --> GW1
-        NGINX --> GW2
-
-        %% Gateway → services
-        GW1 -->|"reverse proxy"| AUTH
-        GW1 -->|"reverse proxy"| USER
-        GW1 -->|"reverse proxy"| EVENT
-        GW1 -->|"reverse proxy"| TICKETS
-        GW2 -->|"reverse proxy"| AUTH
-        GW2 -->|"reverse proxy"| USER
-        GW2 -->|"reverse proxy"| EVENT
-        GW2 -->|"reverse proxy"| TICKETS
-
-        %% Auth ↔ User
-        AUTH -->|"POST /api/users\nà l'inscription"| USER
-        AUTH -->|"GET /role\nGET /stripe\nau login"| USER
-
-        %% Services → DBs
-        AUTH --- AUTHDB
-        USER --- USERDB
-        NOTIF --- NOTIFDB
-        EVENT --- EVENTDB
-        TICKETS --- TICKETSDB
-
-        %% Tickets → RabbitMQ
-        TICKETS -->|"publish"| RABBIT
-        RABBIT -->|"consume"| WORKER
-        WORKER --- TICKETSDB
-
-        %% Worker → Stripe
-        WORKER -->|"charge / refund"| STRIPE
-
-        %% RabbitMQ → Notification
-        RABBIT -->|"ticket.notification"| NOTIF
-        NOTIF -->|"sendMail"| SMTP
-
-        %% Backup
-        TICKETSDB -->|"hot backup"| BACKUP
-
-        %% Event cancelled → tickets
-        EVENT -->|"event.cancelled"| RABBIT
-
-        %% User → Stripe (création compte)
-        USER -->|"create customer"| STRIPE
-
-'''
+```
