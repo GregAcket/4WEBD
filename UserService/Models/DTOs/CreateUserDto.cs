@@ -20,5 +20,6 @@ public class CreateUserDto
     )]
     public string Email { get; set; } = string.Empty;
 
-
+    /// <summary>Role: User | Operator | Admin. Defaults to User.</summary>
+    public string Role { get; set; } = "User";
 }

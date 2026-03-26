@@ -25,7 +25,12 @@ public class UserService(IUserRepository userRepository, IStripeService stripeSe
         if (existing is not null)
             return (false, "A user with this email already exists.");
 
-        var stripeCustomerId = await stripeService.CreateCustomerAsync(createUserDto);
+        if (!Enum.TryParse<UserRole>(createUserDto.Role, ignoreCase: true, out var role))
+            role = UserRole.User;
+
+        var stripeCustomerId = role == UserRole.User
+            ? await stripeService.CreateCustomerAsync(createUserDto)
+            : null;
 
         var user = new User
         {
@@ -34,7 +39,7 @@ public class UserService(IUserRepository userRepository, IStripeService stripeSe
             LastName = createUserDto.LastName,
             Email = createUserDto.Email,
             StripeUid = stripeCustomerId,
-            Role = UserRole.User,
+            Role = role,
             CreatedAt = DateTime.UtcNow
         };
 

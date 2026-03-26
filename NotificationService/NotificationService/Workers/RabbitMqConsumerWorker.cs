@@ -32,9 +32,12 @@ public class RabbitMqConsumerWorker(
             {
                 var factory = new ConnectionFactory
                 {
-                    HostName = Environment.GetEnvironmentVariable("RABBITMQ_HOST") ?? "rabbitmq",
-                    UserName = Environment.GetEnvironmentVariable("RABBITMQ_USER") ?? "guest",
-                    Password = Environment.GetEnvironmentVariable("RABBITMQ_PASSWORD") ?? "guest",
+                    HostName = Environment.GetEnvironmentVariable("RABBITMQ_HOST")
+                        ?? throw new InvalidOperationException("RABBITMQ_HOST environment variable is not set."),
+                    UserName = Environment.GetEnvironmentVariable("RABBITMQ_USER")
+                        ?? throw new InvalidOperationException("RABBITMQ_USER environment variable is not set."),
+                    Password = Environment.GetEnvironmentVariable("RABBITMQ_PASSWORD")
+                        ?? throw new InvalidOperationException("RABBITMQ_PASSWORD environment variable is not set."),
                     DispatchConsumersAsync = true
                 };
 

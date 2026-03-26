@@ -166,15 +166,16 @@ namespace AuthService
 
         public static void AddServices(this WebApplicationBuilder builder)
         {
+            var userServiceUrl = Environment.GetEnvironmentVariable("USER_SERVICE_URL")
+                ?? throw new InvalidOperationException("USER_SERVICE_URL environment variable is not set.");
             builder.Services.AddHttpClient("user-service", c =>
             {
-                c.BaseAddress = new Uri("http://user-service:8080");
+                c.BaseAddress = new Uri(userServiceUrl);
             });
 
             builder.Services.AddScoped<IPasswordService, PasswordService>();
             builder.Services.AddScoped<ITokenService, TokenService>();
             builder.Services.AddScoped<IAuthService, Services.Services.AuthService>();
-            builder.Services.AddScoped<IUserService, UserService>();
         }
 
         public static void AddRepositories(this WebApplicationBuilder builder)

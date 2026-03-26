@@ -64,6 +64,39 @@ public class AuthService(
         return new RegisterResultDto { Success = true };
     }
 
+    public async Task<RegisterResultDto> RegisterWithRoleAsync(string email, string password, string role)
+    {
+        var existingUser = await userRepository.GetByEmailAsync(email);
+        if (existingUser != null)
+            return new RegisterResultDto { Success = false, Error = "This email is already registered." };
+
+        passwordService.CreatePassword(password, out byte[] hash, out byte[] salt);
+
+        var newUser = new User
+        {
+            Uid = Guid.NewGuid(),
+            Email = email,
+            PasswordHash = hash,
+            PasswordSalt = salt,
+            CreationDate = DateTime.UtcNow
+        };
+
+        await userRepository.AddAsync(newUser);
+
+        try
+        {
+            var client = httpClientFactory.CreateClient("user-service");
+            var payload = new { uid = newUser.Uid, email = newUser.Email, role };
+            await client.PostAsJsonAsync("/api/users", payload);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to create {Role} profile in UserService for {Email}", role, email);
+        }
+
+        return new RegisterResultDto { Success = true };
+    }
+
     public async Task<TokenResponseDto> LoginAsync(string email, string password, string? deviceInfo = null, string? ipAddress = null)
     {
         var userDto = await userRepository.GetByEmailAsync(email) ??

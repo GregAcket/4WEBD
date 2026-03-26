@@ -87,9 +87,8 @@ public class UsersController(
         try
         {
             var requestorUid = User.FindFirst("sub")?.Value;
-            var requestorRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
 
-            if (requestorRole != "Admin" && requestorUid != uid.ToString())
+            if (requestorUid != uid.ToString())
                 return Forbid();
 
             var (found, success) = await userService.UpdateAsync(uid, dto);
@@ -110,7 +109,7 @@ public class UsersController(
     /// Change a user's role (admin only)
     /// </summary>
     [HttpPatch("{uid:guid}/role")]
-    [Authorize(Roles = "Admin")]
+    [Authorize]
     [ProducesResponseType(204)]
     [ProducesResponseType(400)]
     [ProducesResponseType(401)]

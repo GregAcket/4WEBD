@@ -81,6 +81,68 @@ namespace _4CITE.Controllers
         }
 
         /// <summary>
+        /// Register a new Operator (Admin only)
+        /// </summary>
+        [Authorize(Roles = "Admin")]
+        [ProducesResponseType(201)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(401)]
+        [ProducesResponseType(409)]
+        [ProducesResponseType(500)]
+        [HttpPost]
+        public async Task<IActionResult> RegisterOperator([FromBody] RegisterDto dto)
+        {
+            try
+            {
+                var result = await authService.RegisterWithRoleAsync(dto.Email, dto.Password, "Operator");
+                if (!result.Success)
+                    return BadRequest(new { result.Error });
+                return Created(string.Empty, result);
+            }
+            catch (DbUpdateException e)
+            {
+                logger.LogWarning(e, Messages.CONFLICT);
+                return Conflict(new { error = Messages.CONFLICT });
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, Messages.ERROR, e.GetType().Name, e.Message);
+                return Problem(Messages.INTERNAL_ERROR);
+            }
+        }
+
+        /// <summary>
+        /// Register a new Admin (Admin only)
+        /// </summary>
+        [Authorize(Roles = "Admin")]
+        [ProducesResponseType(201)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(401)]
+        [ProducesResponseType(409)]
+        [ProducesResponseType(500)]
+        [HttpPost]
+        public async Task<IActionResult> RegisterAdmin([FromBody] RegisterDto dto)
+        {
+            try
+            {
+                var result = await authService.RegisterWithRoleAsync(dto.Email, dto.Password, "Admin");
+                if (!result.Success)
+                    return BadRequest(new { result.Error });
+                return Created(string.Empty, result);
+            }
+            catch (DbUpdateException e)
+            {
+                logger.LogWarning(e, Messages.CONFLICT);
+                return Conflict(new { error = Messages.CONFLICT });
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, Messages.ERROR, e.GetType().Name, e.Message);
+                return Problem(Messages.INTERNAL_ERROR);
+            }
+        }
+
+        /// <summary>
         /// Logout user and revoke session and token
         /// </summary>
         [Authorize]
