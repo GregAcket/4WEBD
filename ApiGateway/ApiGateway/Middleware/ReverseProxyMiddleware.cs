@@ -22,8 +22,8 @@ public class ReverseProxyMiddleware(RequestDelegate next, IHttpClientFactory htt
             return;
         }
 
-        // Si la route requiert auth et que l'user n'est pas authentifié
-        if (route.RequiresAuth && context.User.Identity != null && !context.User.Identity.IsAuthenticated)
+        // Si la route requiert auth pour cette méthode et que l'user n'est pas authentifié
+        if (route.IsAuthRequired(context.Request.Method) && !(context.User.Identity?.IsAuthenticated ?? false))
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
@@ -72,6 +72,9 @@ public class ReverseProxyMiddleware(RequestDelegate next, IHttpClientFactory htt
             requestMessage.Headers.TryAddWithoutValidation(
                 "X-User-Role",
                 context.User.FindFirst("role")?.Value ?? "");
+            requestMessage.Headers.TryAddWithoutValidation(
+                "X-Stripe-Customer-Id",
+                context.User.FindFirst("stripe_customer_id")?.Value ?? "");
         }
 
         try

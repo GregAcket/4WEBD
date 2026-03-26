@@ -12,7 +12,7 @@ namespace Services.Services;
 public class TokenService(IRefreshTokenSessionRepository sessionRepository) : ITokenService
 {
 
-    public Task<string> GenerateToken(Guid userUid, UserRole role)
+    public Task<string> GenerateToken(Guid userUid, UserRole role, string? stripeCustomerId = null)
     {
 
         var jwtKey = Environment.GetEnvironmentVariable("JWT_KEY")
@@ -30,7 +30,7 @@ public class TokenService(IRefreshTokenSessionRepository sessionRepository) : IT
 
         var signingCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim(JwtRegisteredClaimNames.Iat, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64),
@@ -38,10 +38,13 @@ public class TokenService(IRefreshTokenSessionRepository sessionRepository) : IT
             new Claim(ClaimTypes.Role, role.ToString())
         };
 
+        if (!string.IsNullOrEmpty(stripeCustomerId))
+            claims.Add(new Claim("stripe_customer_id", stripeCustomerId));
+
         var token = new JwtSecurityToken(
             issuer: jwtIssuer,
             audience: jwtAudience,
-            claims: claims,
+            claims: claims.ToArray(),
             expires: DateTime.UtcNow.AddSeconds(Convert.ToDouble(jwtExpiredSeconds)),
             signingCredentials: signingCredentials
         );

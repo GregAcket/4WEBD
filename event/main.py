@@ -1,14 +1,40 @@
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from sqlmodel import select
 
 from database import SessionDep, create_db_and_tables
 from models import Event, EventStatus
 from schemas import EventCreate, EventResponse, EventUpdate
+from service.rabbitmq import publish
+
+
+def get_current_user_id(x_user_id: Annotated[Optional[str], Header()] = None) -> uuid.UUID:
+    if not x_user_id:
+        raise HTTPException(status_code=401, detail="Missing X-User-Id header")
+    try:
+        return uuid.UUID(x_user_id)
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Invalid X-User-Id header")
+
+
+def get_current_user_role(x_user_role: Annotated[Optional[str], Header()] = None) -> str:
+    if not x_user_role:
+        raise HTTPException(status_code=401, detail="Missing X-User-Role header")
+    return x_user_role
+
+
+def require_operator_or_admin(role: Annotated[str, Depends(get_current_user_role)]) -> str:
+    if role not in ("Operator", "Admin"):
+        raise HTTPException(status_code=403, detail="Operator or Admin role required")
+    return role
+
+
+CurrentUserDep = Annotated[uuid.UUID, Depends(get_current_user_id)]
+OperatorOrAdminDep = Annotated[str, Depends(require_operator_or_admin)]
 
 
 @asynccontextmanager
@@ -47,21 +73,20 @@ def get_event(event_id: uuid.UUID, session: SessionDep):
     return EventResponse.from_event(event)
 
 
-# TODO: fill `created_by` field from JWT token
 @app.post(
     "/events",
     response_model=EventResponse,
     status_code=201,
     description="Create a new event",
 )
-def create_event(body: EventCreate, session: SessionDep):
+def create_event(body: EventCreate, session: SessionDep, user_id: CurrentUserDep, role: OperatorOrAdminDep):
     existing = session.exec(select(Event).where(Event.slug == body.slug)).first()
     if existing:
         raise HTTPException(
             status_code=409, detail="An event with this slug already exists"
         )
 
-    event = Event(**body.model_dump())
+    event = Event(**body.model_dump(), created_by=user_id)
     session.add(event)
     session.commit()
     session.refresh(event)
@@ -69,10 +94,12 @@ def create_event(body: EventCreate, session: SessionDep):
 
 
 @app.patch("/events/{event_id}", response_model=EventResponse)
-def update_event(event_id: uuid.UUID, body: EventUpdate, session: SessionDep):
+def update_event(event_id: uuid.UUID, body: EventUpdate, session: SessionDep, user_id: CurrentUserDep, role: OperatorOrAdminDep):
     event = session.get(Event, event_id)
     if not event or event.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Event not found")
+    if role != "Admin" and event.created_by != user_id:
+        raise HTTPException(status_code=403, detail="You can only update your own events")
 
     updates = body.model_dump(exclude_unset=True)
 
@@ -82,6 +109,8 @@ def update_event(event_id: uuid.UUID, body: EventUpdate, session: SessionDep):
             detail=f"max_capacity cannot be less than tickets already sold ({event.tickets_sold})",
         )
 
+    was_cancelled = event.status != EventStatus.CANCELLED and updates.get("status") == EventStatus.CANCELLED
+
     for field, value in updates.items():
         setattr(event, field, value)
 
@@ -89,14 +118,20 @@ def update_event(event_id: uuid.UUID, body: EventUpdate, session: SessionDep):
     session.add(event)
     session.commit()
     session.refresh(event)
+
+    if was_cancelled:
+        publish("event.cancelled", {"event_id": str(event.id)})
+
     return EventResponse.from_event(event)
 
 
 @app.delete("/events/{event_id}", status_code=204)
-def delete_event(event_id: uuid.UUID, session: SessionDep):
+def delete_event(event_id: uuid.UUID, session: SessionDep, user_id: CurrentUserDep, role: OperatorOrAdminDep):
     event = session.get(Event, event_id)
     if not event or event.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Event not found")
+    if role != "Admin" and event.created_by != user_id:
+        raise HTTPException(status_code=403, detail="You can only delete your own events")
 
     event.deleted_at = datetime.now(timezone.utc)
     event.updated_at = datetime.now(timezone.utc)

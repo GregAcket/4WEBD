@@ -98,6 +98,11 @@ public class RabbitMqConsumerWorker(
             logger.LogError(ex, "Erreur de désérialisation du message RabbitMQ. Rejeté sans requeue.");
             _channel?.BasicNack(args.DeliveryTag, multiple: false, requeue: false);
         }
+        catch (ArgumentException ex)
+        {
+            logger.LogError(ex, "Données invalides dans le message RabbitMQ. Rejeté sans requeue.");
+            _channel?.BasicNack(args.DeliveryTag, multiple: false, requeue: false);
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "Erreur lors du traitement du message pour la commande. Remis en queue.");

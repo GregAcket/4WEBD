@@ -10,7 +10,10 @@ from sqlmodel import SQLModel, Field
 
 class TicketStatus(str, PyEnum):
     RESERVED = "reserved"
+    PENDING_PAYMENT = "pending_payment"
     PURCHASED = "purchased"
+    PAYMENT_FAILED = "payment_failed"
+    CANCELLATION_PENDING = "cancellation_pending"
     CANCELLED = "cancelled"
     USED = "used"
 
@@ -63,6 +66,7 @@ class Ticket(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     purchased_at: Optional[datetime] = Field(default=None)
     payment_intent_id: Optional[str] = Field(default=None, index=True)
+    customer_email: Optional[str] = Field(default=None)
 
     def __repr__(self) -> str:
         return f"<Ticket id={self.id} event_id={self.event_id} user_id={self.user_id} status={self.status}>"
