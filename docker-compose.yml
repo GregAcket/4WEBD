@@ -48,7 +48,8 @@ services:
       DATABASE_URL: sqlite:////data/event_database.db
       RABBITMQ_HOST: rabbitmq
     depends_on:
-      - rabbitmq
+      rabbitmq:
+        condition: service_started
     volumes:
       - events-db:/data
     networks:
@@ -69,8 +70,10 @@ services:
       RABBITMQ_HOST: rabbitmq
       EVENT_SERVICE_URL: http://event:8080
     depends_on:
-      - rabbitmq
-      - event
+      rabbitmq:
+        condition: service_started
+      event:
+        condition: service_healthy
     volumes:
       - tickets-db:/data
     networks:

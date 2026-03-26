@@ -1,13 +1,14 @@
 import os
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 from typing import Optional
 
 import httpx
 from fastapi import HTTPException
 from sqlmodel import Session, select
 
-from models import Seat, Ticket, TicketStatus, Zone
+from models import Ticket, TicketStatus
 from schemas.ticket import TicketBuy
 from service.rabbitmq import publish
 from service.stripe_service import StripeService
@@ -26,6 +27,20 @@ def _get_event(event_id: uuid.UUID) -> dict:
         raise
     except Exception as e:
         raise HTTPException(status_code=503, detail=f"Event service unavailable: {e}")
+
+
+def _get_seat(seat_id: uuid.UUID) -> dict:
+    try:
+        response = httpx.get(f"{EVENT_SERVICE_URL}/seats/{seat_id}", timeout=5.0)
+        if response.status_code == 404:
+            raise HTTPException(status_code=404, detail="Seat not found")
+        response.raise_for_status()
+        return response.json()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=503, detail=f"Event service unavailable: {e}")
+
 
 stripe_service = StripeService()
 
@@ -63,13 +78,8 @@ def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID, stripe_cus
             detail="A seat_id is required to determine the ticket price",
         )
 
-    seat = session.get(Seat, body.seat_id)
-    if not seat:
-        raise HTTPException(status_code=404, detail="Seat not found")
-
-    zone = session.get(Zone, seat.zone_id)
-    if not zone:
-        raise HTTPException(status_code=404, detail="Zone not found")
+    seat = _get_seat(body.seat_id)
+    cost = Decimal(str(seat["price"]))
 
     conflict = session.exec(
         select(Ticket).where(
@@ -85,7 +95,7 @@ def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID, stripe_cus
         event_id=body.event_id,
         user_id=user_id,
         seat_id=body.seat_id,
-        cost=zone.price,
+        cost=cost,
         status=TicketStatus.PENDING_PAYMENT,
         customer_email=body.customer_email,
     )
@@ -100,11 +110,11 @@ def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID, stripe_cus
             "stripe_customer_id": stripe_customer_id,
             "customer_email": body.customer_email,
             "card_token": body.card_token,
-            "amount": float(zone.price),
+            "amount": float(cost),
             "event_name": event.get("name") or str(body.event_id),
             "event_date": event.get("start_date") or datetime.now(timezone.utc).isoformat(),
-            "seat_label": seat.label,
-            "zone_name": zone.name,
+            "seat_label": seat["label"],
+            "zone_name": seat["zone_name"],
         },
     )
 
