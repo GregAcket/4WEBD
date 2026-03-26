@@ -106,8 +106,7 @@ Les seuls prérequis pour lancer le projet sont :
 > auth-service = http://localhost:5001/swagger<br/>
 > user-service = http://localhost:5002/swagger<br/>
 > event = http://localhost:5003/docs<br/>
-> tickets = http://localhost:5004/docs<br/>
-> notification-service = http://localhost:5005/swagger
+> tickets = http://localhost:5004/docs
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
