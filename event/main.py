@@ -8,7 +8,8 @@ from sqlmodel import select
 
 from database import SessionDep, create_db_and_tables
 from models import Event, EventStatus
-from schemas import EventCreate, EventResponse, EventUpdate
+from routers import venue, zone, seat
+from schemas.event import EventCreate, EventResponse, EventUpdate
 from service.rabbitmq import publish
 
 
@@ -44,6 +45,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Event API", lifespan=lifespan)
+
+app.include_router(venue.router, prefix="/venues", tags=["Venues"])
+app.include_router(zone.router, prefix="/zones", tags=["Zones"])
+app.include_router(seat.router, prefix="/seats", tags=["Seats"])
 
 
 @app.get("/health")

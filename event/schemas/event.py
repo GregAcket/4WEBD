@@ -11,7 +11,7 @@ class EventCreate(BaseModel):
     slug: str
     name: str
     description: Optional[str] = None
-    location: str
+    venue_id: uuid.UUID
     start_date: datetime
     end_date: datetime
     max_capacity: int
@@ -26,7 +26,6 @@ class EventCreate(BaseModel):
     @field_validator("end_date")
     @classmethod
     def end_after_start(cls, v: datetime, info: object) -> datetime:
-        # info.data may not have start_date if validation failed earlier
         data = getattr(info, "data", {})
         start = data.get("start_date")
         if start and v <= start:
@@ -37,7 +36,7 @@ class EventCreate(BaseModel):
 class EventUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
-    location: Optional[str] = None
+    venue_id: Optional[uuid.UUID] = None
     start_date: Optional[datetime] = None
     end_date: Optional[datetime] = None
     max_capacity: Optional[int] = None
@@ -49,7 +48,7 @@ class EventResponse(BaseModel):
     slug: str
     name: str
     description: Optional[str]
-    location: str
+    venue_id: uuid.UUID
     start_date: datetime
     end_date: datetime
     max_capacity: int
@@ -69,7 +68,7 @@ class EventResponse(BaseModel):
         assert isinstance(event, Event)
         return cls(
             **{
-                k: getattr(event, k)  # itère sur les champs d'EventResponse
+                k: getattr(event, k)
                 for k in cls.model_fields
                 if k != "available_seats" and hasattr(event, k)
             },
