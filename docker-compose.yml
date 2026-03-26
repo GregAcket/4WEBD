@@ -89,6 +89,7 @@ services:
     restart: always
     env_file:
       - .env
+      - ./NotificationService/.env
     environment:
       RABBITMQ_HOST: rabbitmq
     networks:

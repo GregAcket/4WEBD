@@ -60,13 +60,14 @@ def _process_message(body: bytes, channel, delivery_tag: int) -> None:
 
     notification = {
         "Success": success,
-        "BuyerName": job.get("customer_email", ""),
+        "BuyerName": job.get("customer_name") or job.get("customer_email", ""),
         "BuyerEmail": job["customer_email"],
         "OrderId": job["ticket_id"],
         "EventName": job.get("event_name") or job["ticket_id"],
+        "EventDescription": job.get("event_description") or "",
         "EventDate": job.get("event_date") or datetime.now(timezone.utc).isoformat(),
-        "Place": job.get("seat_label", ""),
-        "TicketType": job.get("zone_name", ""),
+        "Place": job.get("event_location") or "",
+        "TicketType": f"{job.get('zone_name', '')} – {job.get('seat_label', '')}",
         "Quantity": 1,
         "UnitPrice": job["amount"],
         "TicketToken": job["ticket_id"],

@@ -30,7 +30,7 @@ namespace _4CITE.Controllers
         {
             try
             {
-                var result = await authService.RegisterAsync(authRequestDto.Email, authRequestDto.Password);
+                var result = await authService.RegisterAsync(authRequestDto.Email, authRequestDto.Password, authRequestDto.FirstName, authRequestDto.LastName);
 
                 if (!result.Success)
                     return BadRequest(new { result.Error });

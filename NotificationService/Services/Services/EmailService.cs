@@ -60,7 +60,8 @@ public class EmailService(SmtpSettings smtpSettings) : IEmailService
                                 <tr>
                                     <td style=""padding: 20px 24px;"">
                                         <p style=""margin:0 0 4px; font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#6b7280;"">Événement</p>
-                                        <p style=""margin:0 0 16px; font-size:20px; font-weight:bold; color:#1e3a5f;"">{confirmation.EventName}</p>
+                                        <p style=""margin:0 0 8px; font-size:20px; font-weight:bold; color:#1e3a5f;"">{confirmation.EventName}</p>
+                                        {(string.IsNullOrWhiteSpace(confirmation.EventDescription) ? "" : $"<p style=\"margin:0 0 12px; font-size:13px; color:#4b5563; line-height:1.5;\">{confirmation.EventDescription}</p>")}
 
                                         <table width=""100%"" cellpadding=""0"" cellspacing=""0"">
                                             <tr>
@@ -206,15 +207,40 @@ public class EmailService(SmtpSettings smtpSettings) : IEmailService
                         <td style=""padding: 32px 40px 0;"">
                             <p style=""margin:0; font-size:16px; color:#111827;"">Bonjour <strong>{confirmation.BuyerName}</strong>,</p>
                             <p style=""margin:12px 0 0; font-size:15px; color:#374151; line-height:1.6;"">
-                                Nous n'avons pas pu finaliser votre achat pour l'événement <strong>{confirmation.EventName}</strong>.
+                                Nous n'avons pas pu finaliser votre achat pour l'événement <strong>{confirmation.EventName}</strong>
+                                {(string.IsNullOrWhiteSpace(confirmation.EventDescription) ? "" : $"<em style=\"color:#6b7280;\">– {confirmation.EventDescription}</em>")}.<br>
                                 Votre carte bancaire n'a pas été débitée.
                             </p>
                         </td>
                     </tr>
 
+                    <!-- Event info -->
+                    <tr>
+                        <td style=""padding: 24px 40px 0;"">
+                            <table width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""background-color:#fef2f2; border-left:4px solid #dc2626; border-radius:4px;"">
+                                <tr>
+                                    <td style=""padding: 20px 24px;"">
+                                        <table width=""100%"" cellpadding=""0"" cellspacing=""0"">
+                                            <tr>
+                                                <td width=""50%"" style=""padding-bottom:10px;"">
+                                                    <p style=""margin:0; font-size:11px; text-transform:uppercase; color:#9ca3af; letter-spacing:0.5px;"">Date</p>
+                                                    <p style=""margin:4px 0 0; font-size:14px; color:#7f1d1d; font-weight:600;"">{confirmation.EventDate.ToString("dddd dd MMMM yyyy 'à' HH'h'mm")}</p>
+                                                </td>
+                                                <td width=""50%"" style=""padding-bottom:10px;"">
+                                                    <p style=""margin:0; font-size:11px; text-transform:uppercase; color:#9ca3af; letter-spacing:0.5px;"">Lieu</p>
+                                                    <p style=""margin:4px 0 0; font-size:14px; color:#7f1d1d; font-weight:600;"">{confirmation.Place}</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
                     <!-- Error detail -->
                     <tr>
-                        <td style=""padding: 24px 40px;"">
+                        <td style=""padding: 16px 40px;"">
                             <table width=""100%"" cellpadding=""0"" cellspacing=""0"" style=""background-color:#fef2f2; border-left:4px solid #dc2626; border-radius:4px;"">
                                 <tr>
                                     <td style=""padding: 20px 24px;"">

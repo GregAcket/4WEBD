@@ -29,8 +29,25 @@ public class AuthService(
         }
     }
 
+    private async Task<UserRole> GetUserRoleAsync(Guid userUid, UserRole fallback)
+    {
+        try
+        {
+            var client = httpClientFactory.CreateClient("user-service");
+            var response = await client.GetFromJsonAsync<UserRoleDto>($"/api/users/{userUid}/role");
+            if (response is not null && Enum.TryParse<UserRole>(response.Role, ignoreCase: true, out var parsed))
+                return parsed;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not fetch role for user {UserUid}, using AuthDB fallback", userUid);
+        }
+        return fallback;
+    }
+
     private record StripeUidDto(string? StripeUid);
-    public async Task<RegisterResultDto> RegisterAsync(string email, string password)
+    private record UserRoleDto(string Role);
+    public async Task<RegisterResultDto> RegisterAsync(string email, string password, string? firstName = null, string? lastName = null)
     {
 
         var existingUser = await userRepository.GetByEmailAsync(email);
@@ -53,7 +70,7 @@ public class AuthService(
         try
         {
             var client = httpClientFactory.CreateClient("user-service");
-            var payload = new { uid = newUser.Uid, email = newUser.Email };
+            var payload = new { uid = newUser.Uid, email = newUser.Email, firstName, lastName };
             await client.PostAsJsonAsync("/api/users", payload);
         }
         catch (Exception ex)
@@ -105,9 +122,10 @@ public class AuthService(
         if (!passwordService.VerifyPassword(password, userDto.PasswordHash, userDto.PasswordSalt))
             throw new UnauthorizedAccessException("Email or password incorrect");
 
-        // Générer access token
+        // Générer access token (rôle lu depuis UserService — source de vérité)
+        var role = await GetUserRoleAsync(userDto.Uid, UserRole.User);
         var stripeCustomerId = await GetStripeCustomerIdAsync(userDto.Uid);
-        var accessToken = await tokenService.GenerateToken(userDto.Uid, userDto.Role, stripeCustomerId);
+        var accessToken = await tokenService.GenerateToken(userDto.Uid, role, stripeCustomerId);
 
         // Créer une session de refresh token
         var session = await tokenService.CreateRefreshTokenSessionAsync(userDto.Uid, deviceInfo, ipAddress);
@@ -134,13 +152,14 @@ public class AuthService(
             throw new UnauthorizedAccessException("Session IP mismatch detected. Session has been revoked.");
         }
 
-        // Récupérer le rôle de l'utilisateur pour le claim JWT
-        var user = await userRepository.GetByUidAsync(session.UserUid)
+        // Vérifier que l'utilisateur existe toujours
+        _ = await userRepository.GetByUidAsync(session.UserUid)
             ?? throw new UnauthorizedAccessException("User not found");
 
-        // Générer nouveau access token
+        // Générer nouveau access token (rôle lu depuis UserService — source de vérité)
+        var role = await GetUserRoleAsync(session.UserUid, UserRole.User);
         var stripeCustomerId = await GetStripeCustomerIdAsync(session.UserUid);
-        var newAccessToken = await tokenService.GenerateToken(session.UserUid, user.Role, stripeCustomerId);
+        var newAccessToken = await tokenService.GenerateToken(session.UserUid, role, stripeCustomerId);
 
         // Créer une nouvelle session (rotation)
         var newSession = await tokenService.CreateRefreshTokenSessionAsync(
