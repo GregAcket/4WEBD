@@ -63,13 +63,28 @@ def buy_ticket(body: TicketBuy, session: SessionDep, user_id: CurrentUserDep, st
     return ticket_service.buy_ticket(session, body, user_id, stripe_customer_id)
 
 
+def get_current_user_role(x_user_role: Annotated[Optional[str], Header()] = None) -> str:
+    if not x_user_role:
+        raise HTTPException(status_code=401, detail="Missing X-User-Role header")
+    return x_user_role
+
+
+def require_operator_or_admin(role: Annotated[str, Depends(get_current_user_role)]) -> str:
+    if role not in ("Operator", "Admin"):
+        raise HTTPException(status_code=403, detail="Operator or Admin role required")
+    return role
+
+
+OperatorOrAdminDep = Annotated[str, Depends(require_operator_or_admin)]
+
+
 @router.post(
     "/{ticket_id}/cancel",
     response_model=TicketResponse,
     description="Cancel a ticket",
 )
-def cancel_ticket(ticket_id: uuid.UUID, session: SessionDep):
-    return ticket_service.cancel_ticket(session, ticket_id)
+def cancel_ticket(ticket_id: uuid.UUID, session: SessionDep, user_id: CurrentUserDep):
+    return ticket_service.cancel_ticket(session, ticket_id, user_id)
 
 
 @router.post(
@@ -77,5 +92,5 @@ def cancel_ticket(ticket_id: uuid.UUID, session: SessionDep):
     response_model=TicketResponse,
     description="Mark a ticket as used (scan at entrance)",
 )
-def use_ticket(ticket_id: uuid.UUID, session: SessionDep):
+def use_ticket(ticket_id: uuid.UUID, session: SessionDep, _role: OperatorOrAdminDep):
     return ticket_service.use_ticket(session, ticket_id)

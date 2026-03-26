@@ -5,6 +5,8 @@ import uuid
 from datetime import datetime, timezone
 
 from database import engine
+from sqlmodel import col, select
+
 from models import Ticket, TicketStatus
 from service.rabbitmq import connect_with_retry, publish
 from service.stripe_service import StripeService
@@ -14,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 PAYMENT_QUEUE = "payment.process"
 REFUND_QUEUE = "payment.refund"
+EVENT_CANCELLED_QUEUE = "event.cancelled"
 NOTIFICATION_QUEUE = "ticket.notification"
 
 stripe_service = StripeService()
@@ -140,9 +143,49 @@ def _start_worker(queue: str, handler) -> None:
             time.sleep(5)
 
 
+def _process_event_cancelled(body: bytes, channel, delivery_tag: int) -> None:
+    job = json.loads(body)
+    event_id = uuid.UUID(job["event_id"])
+
+    with Session(engine) as session:
+        tickets = session.exec(
+            select(Ticket).where(
+                Ticket.event_id == event_id,
+                col(Ticket.status).not_in([TicketStatus.CANCELLED, TicketStatus.CANCELLATION_PENDING]),
+            )
+        ).all()
+
+        for ticket in tickets:
+            if ticket.status == TicketStatus.PURCHASED and ticket.payment_intent_id:
+                ticket.status = TicketStatus.CANCELLATION_PENDING
+                session.add(ticket)
+                session.flush()
+                publish(
+                    REFUND_QUEUE,
+                    {
+                        "ticket_id": str(ticket.id),
+                        "payment_intent_id": ticket.payment_intent_id,
+                        "customer_email": ticket.customer_email or "",
+                        "unit_price": float(ticket.cost),
+                    },
+                )
+            else:
+                ticket.status = TicketStatus.CANCELLED
+                session.add(ticket)
+
+        session.commit()
+
+    logger.info("Processed event.cancelled for event %s: %d tickets affected", event_id, len(tickets))
+    channel.basic_ack(delivery_tag=delivery_tag)
+
+
 def start_payment_worker() -> None:
     _start_worker(PAYMENT_QUEUE, _process_message)
 
 
 def start_refund_worker() -> None:
     _start_worker(REFUND_QUEUE, _process_refund)
+
+
+def start_event_worker() -> None:
+    _start_worker(EVENT_CANCELLED_QUEUE, _process_event_cancelled)

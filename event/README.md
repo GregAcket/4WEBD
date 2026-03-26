@@ -21,11 +21,11 @@ Une documentation swagger est displonible à l'url suivant : [http://localhost:8
 
 ## Endpoints
 
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/health` | Health check |
+| Méthode | Endpoint | Description | Permission |
+|--------|------|-------------|--------------- |
+| GET | `/health` | Health check | 
 | GET | `/events` | List events (pagination + filter by status) |
 | GET | `/events/{id}` | Get a single event |
-| POST | `/events` | Create an event |
-| PATCH | `/events/{id}` | Update an event |
-| DELETE | `/events/{id}` | Soft-delete an event |
+| POST | `/events` | Create an event | Operator, Admin
+| PATCH | `/events/{id}` | Update an event | Operator, Admin
+| DELETE | `/events/{id}` | Soft-delete an event | Operator, Admin

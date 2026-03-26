@@ -13,8 +13,6 @@ class TicketBuy(BaseModel):
     seat_id: Optional[uuid.UUID] = None
     customer_email: str
     card_token: str
-    event_name: Optional[str] = None
-    event_date: Optional[datetime] = None
 
 
 class TicketResponse(BaseModel):
