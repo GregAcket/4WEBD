@@ -109,12 +109,15 @@ def buy_ticket(session: Session, body: TicketBuy, user_id: uuid.UUID, stripe_cus
             "ticket_id": str(ticket.id),
             "stripe_customer_id": stripe_customer_id,
             "customer_email": body.customer_email,
+            "customer_name": body.customer_name or body.customer_email,
             "card_token": body.card_token,
             "amount": float(cost),
             "event_name": event.get("name") or str(body.event_id),
+            "event_description": event.get("description") or "",
             "event_date": event.get("start_date") or datetime.now(timezone.utc).isoformat(),
-            "seat_label": seat["label"],
-            "zone_name": seat["zone_name"],
+            "event_location": event.get("location") or "",
+            "seat_label": seat.label,
+            "zone_name": zone.name,
         },
     )
 

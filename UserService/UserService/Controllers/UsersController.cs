@@ -147,6 +147,20 @@ public class UsersController(
     }
 
     /// <summary>
+    /// Get role for a user (internal use by AuthService)
+    /// </summary>
+    [HttpGet("{uid:guid}/role")]
+    [AllowAnonymous]
+    [ProducesResponseType(200)]
+    [ProducesResponseType(404)]
+    public async Task<IActionResult> GetRole(Guid uid)
+    {
+        var user = await userService.GetByUidAsync(uid);
+        if (user is null) return NotFound();
+        return Ok(new { role = user.Role });
+    }
+
+    /// <summary>
     /// Delete a user (admin only)
     /// </summary>
     [HttpDelete("{uid:guid}")]

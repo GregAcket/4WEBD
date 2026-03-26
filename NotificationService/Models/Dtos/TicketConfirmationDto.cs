@@ -7,6 +7,7 @@ public class TicketConfirmationDto
     public string BuyerEmail { get; set; } = string.Empty;
     public string OrderId { get; set; } = string.Empty;
     public string EventName { get; set; } = string.Empty;
+    public string EventDescription { get; set; } = string.Empty;
     public DateTime EventDate { get; set; } = DateTime.UtcNow;
     public string Place { get; set; } = string.Empty;
     public string TicketType { get; set; } = string.Empty;

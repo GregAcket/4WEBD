@@ -18,7 +18,5 @@ public class User
     [Required]
     public byte[] PasswordSalt { get; set; } = [];
 
-    public UserRole Role { get; set; } = UserRole.User;
-
     public DateTime CreationDate { get; set; } = DateTime.UtcNow;
 }

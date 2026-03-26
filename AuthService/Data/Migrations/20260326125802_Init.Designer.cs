@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Data.Migrations
 {
     [DbContext(typeof(AuthContext))]
-    [Migration("20260317223704_Init")]
+    [Migration("20260326125802_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -84,9 +84,6 @@ namespace Data.Migrations
                     b.Property<byte[]>("PasswordSalt")
                         .IsRequired()
                         .HasColumnType("varbinary(max)");
-
-                    b.Property<int>("Role")
-                        .HasColumnType("int");
 
                     b.HasKey("Uid");
 

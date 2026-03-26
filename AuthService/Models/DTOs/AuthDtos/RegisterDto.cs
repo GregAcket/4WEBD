@@ -19,4 +19,10 @@ public class RegisterDto
     )]
     public string Password { get; set; } = string.Empty;
 
+    [MaxLength(50)]
+    public string? FirstName { get; set; } = null;
+
+    [MaxLength(50)]
+    public string? LastName { get; set; } = null;
+
 }
