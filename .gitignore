@@ -214,5 +214,3 @@ __pycache__/
 **/bin
 **/obj
 .vs/
-
-*.postman_collection.*
