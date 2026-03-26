@@ -84,6 +84,17 @@ services:
       timeout: 5s
       retries: 3
 
+  tickets-backup:
+    build: ./backup
+    volumes:
+      - tickets-db:/data:ro
+      - tickets-backups:/backups
+    depends_on:
+      tickets:
+        condition: service_healthy
+    networks:
+      - booking
+
   notification-service:
     build: ./NotificationService
     restart: always
@@ -125,6 +136,7 @@ services:
 volumes:
   events-db:
   tickets-db:
+  tickets-backups:
   sqlserver-data:
   rabbitmq-data:
 
