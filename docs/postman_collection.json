@@ -1,0 +1,1081 @@
+{
+  "info": {
+    "_postman_id": "4webd-booking-platform",
+    "name": "4WEBD Booking",
+    "description": "API collection for the 4WEBD Final Project — Booking Platform.\n\n**Getting Started:**\n1. Run **Login** to authenticate — `{{authToken}}`, `{{sessionUid}}` and `{{userId}}` are saved automatically.\n2. All protected endpoints use `{{authToken}}` via the collection-level Bearer auth.\n3. The API Gateway injects `X-User-Id`, `X-User-Role` and `X-Stripe-Customer-Id` from the JWT, no need to set them manually in Postman.\n\n**Base URL:** `{{baseUrl}}` → `http://localhost:8080`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{authToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "default",
+      "description": "API Gateway base URL (Nginx → .NET Gateway)"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "default",
+      "description": "JWT Bearer token — auto-set by the Login request"
+    },
+    {
+      "key": "sessionUid",
+      "value": "",
+      "type": "default",
+      "description": "Session UUID — auto-set by the Login request"
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "type": "default",
+      "description": "Current user UUID — auto-set by the Login request (decoded from JWT sub claim)"
+    },
+    {
+      "key": "eventId",
+      "value": "",
+      "type": "default",
+      "description": "Event UUID — set manually after creating or listing events"
+    },
+    {
+      "key": "venueId",
+      "value": "",
+      "type": "default",
+      "description": "Venue UUID — set manually after creating or listing venues"
+    },
+    {
+      "key": "zoneId",
+      "value": "",
+      "type": "default",
+      "description": "Zone UUID — set manually after creating or listing zones"
+    },
+    {
+      "key": "seatId",
+      "value": "",
+      "type": "default",
+      "description": "Seat UUID — set manually after creating or listing seats"
+    },
+    {
+      "key": "ticketId",
+      "value": "",
+      "type": "default",
+      "description": "Ticket UUID — set manually after buying or listing tickets"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "description": "Auth service endpoints — accessible at `/api/auth`.\nRegister, Login, RefreshToken do not require authentication.\nLogout requires a valid Bearer token.",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"SecurePass@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/Register",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "Register"]
+            },
+            "description": "Register a new user account.\n\nPassword requirements: minimum 12 characters including at least one lowercase letter, one uppercase letter, one digit, and one special character.\n\n**Returns:** `{ uid, email, creationDate }`"
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    pm.collectionVariables.set('authToken', res.accessToken);",
+                  "    pm.collectionVariables.set('sessionUid', res.sessionUid);",
+                  "    try {",
+                  "        const payload = JSON.parse(atob(res.accessToken.split('.')[1]));",
+                  "        pm.collectionVariables.set('userId', payload.sub || '');",
+                  "        console.log('Role:', payload.role);",
+                  "    } catch (e) {",
+                  "        console.warn('Could not decode JWT payload:', e);",
+                  "    }",
+                  "    console.log('Login successful — authToken, sessionUid, userId saved.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"SecurePass@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/Login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "Login"]
+            },
+            "description": "Authenticate and get a JWT access token (valid 15 minutes).\n\n**The test script automatically saves:**\n- `{{authToken}}` — JWT Bearer token\n- `{{sessionUid}}` — session UUID\n- `{{userId}}` — user UUID (decoded from JWT `sub` claim)\n\n**Returns:** `{ accessToken, sessionUid }`"
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const res = pm.response.json();",
+                  "    pm.collectionVariables.set('authToken', res.accessToken);",
+                  "    pm.collectionVariables.set('sessionUid', res.sessionUid);",
+                  "    console.log('Token refreshed — authToken and sessionUid updated.');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionUid\": \"{{sessionUid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/RefreshToken",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "RefreshToken"]
+            },
+            "description": "Refresh the access token using the current session UUID.\n\nRate limited to **20 requests/minute**.\n\nThe test script automatically updates `{{authToken}}` and `{{sessionUid}}`."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sessionUid\": \"{{sessionUid}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/Logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "Logout"]
+            },
+            "description": "Logout and revoke the current session.\n\n**Requires Bearer token** (collection auth)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "User profile management endpoints — accessible at `/api/users`.\n\nThe Auth service calls `POST /api/users` internally after registration.\nAll other write/read endpoints require a valid Bearer token.",
+      "item": [
+        {
+          "name": "Get All Users [Admin]",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            },
+            "description": "Get all user profiles.\n\n**Requires Admin role.**\n\n**Returns:** array of `{ uid, email, firstName, lastName, stripeUid, role, createdAt, updatedAt }`"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Get a user profile by UUID.\n\n**Requires Bearer token.** Accessible by the user themselves or an Admin."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Stripe ID [Internal]",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}/stripe",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}", "stripe"]
+            },
+            "description": "Get the Stripe customer ID for a user.\n\nNo authentication required — used internally by other services.\n\n**Returns:** `{ stripeUid }`"
+          },
+          "response": []
+        },
+        {
+          "name": "Create User [Internal]",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uid\": \"00000000-0000-0000-0000-000000000000\",\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"email\": \"user@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            },
+            "description": "Create a user profile. Normally called internally by the Auth service right after `Register`.\n\nNo authentication required (`AllowAnonymous`)."
+          },
+          "response": []
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"John\",\n  \"lastName\": \"Doe\",\n  \"stripeUid\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Update a user profile. All fields are optional.\n\n**Requires Bearer token.** Accessible by the user themselves or an Admin."
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Role [Admin]",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Operator\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}/role",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}", "role"]
+            },
+            "description": "Change a user's role.\n\n**Requires Admin role.**\n\nPossible values: `User`, `Operator`, `Admin`"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete User [Admin]",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users", "{{userId}}"]
+            },
+            "description": "Delete a user account.\n\n**Requires Admin role.**"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "description": "Event management — accessible at `/events`.\n\nGET endpoints are public. POST, PATCH and DELETE require an **Operator or Admin** role.\nThe gateway injects `X-User-Id` and `X-User-Role` from the JWT automatically.",
+      "item": [
+        {
+          "name": "List Events",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "published",
+                  "disabled": true,
+                  "description": "Filter by status: draft | published | cancelled | sold_out | completed"
+                },
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "description": "Pagination offset (default: 0)"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Max results (default: 20, max: 100)"
+                }
+              ]
+            },
+            "description": "List all non-deleted events. Optionally filter by status."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Event",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{eventId}}"]
+            },
+            "description": "Get a single event by UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Event [Operator/Admin]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"concert-2025\",\n  \"name\": \"Grand Concert 2025\",\n  \"description\": \"An amazing concert not to be missed.\",\n  \"venue_id\": \"{{venueId}}\",\n  \"start_date\": \"2025-06-15T19:00:00Z\",\n  \"end_date\": \"2025-06-15T23:00:00Z\",\n  \"max_capacity\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Create a new event.\n\n**Requires Bearer token with Operator or Admin role.**\n\n- `slug` must be unique\n- `end_date` must be after `start_date`\n- `max_capacity` must be > 0\n- `venue_id` must reference an existing venue"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Event [Operator/Admin]",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Concert Name\",\n  \"description\": \"Updated description.\",\n  \"max_capacity\": 600,\n  \"status\": \"published\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{eventId}}"]
+            },
+            "description": "Update an event. All fields are optional.\n\n**Requires Bearer token.** Operators can only update their own events; Admins can update any.\n\nPossible statuses: `draft`, `published`, `cancelled`, `sold_out`, `completed`\n\n⚠️ Setting `status` to `cancelled` publishes an `event.cancelled` message to RabbitMQ (triggers ticket refunds).\n\n`max_capacity` cannot be set below the number of tickets already sold."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Event [Operator/Admin]",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{eventId}}"]
+            },
+            "description": "Soft-delete an event (sets `deleted_at`, event no longer appears in listings).\n\n**Requires Bearer token.** Operators can only delete their own events; Admins can delete any."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Venues",
+      "description": "Venue management — accessible at `/venues`.\n\nNo authentication required for any endpoint.",
+      "item": [
+        {
+          "name": "List Venues",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/venues?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "venues"],
+              "query": [
+                {
+                  "key": "offset",
+                  "value": "0",
+                  "description": "Pagination offset (default: 0)"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Max results (default: 20, max: 100)"
+                }
+              ]
+            },
+            "description": "List all venues."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Venue",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/venues/{{venueId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "venues", "{{venueId}}"]
+            },
+            "description": "Get a single venue by UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Venue",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Stade de France\",\n  \"total_capacity\": 80000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/venues",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "venues"]
+            },
+            "description": "Create a new venue.\n\n- `total_capacity` must be > 0"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Venue",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nouveau Nom\",\n  \"total_capacity\": 90000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/venues/{{venueId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "venues", "{{venueId}}"]
+            },
+            "description": "Update a venue. All fields are optional."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Venue",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/venues/{{venueId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "venues", "{{venueId}}"]
+            },
+            "description": "Delete a venue by UUID.\n\n⚠️ Deleting a venue that has associated zones/seats may cause issues."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Zones",
+      "description": "Zone management — accessible at `/zones`.\n\nZones belong to a Venue and carry a price. Seats inherit the zone's price.\nNo authentication required for any endpoint.",
+      "item": [
+        {
+          "name": "List Zones",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/zones?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "zones"],
+              "query": [
+                {
+                  "key": "venue_id",
+                  "value": "{{venueId}}",
+                  "disabled": true,
+                  "description": "Filter by venue UUID"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "List all zones. Optionally filter by `venue_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Zone",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/zones/{{zoneId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "zones", "{{zoneId}}"]
+            },
+            "description": "Get a single zone by UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Zone",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venue_id\": \"{{venueId}}\",\n  \"name\": \"Pelouse\",\n  \"price_category\": \"standard\",\n  \"price\": 49.99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/zones",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "zones"]
+            },
+            "description": "Create a new zone inside a venue.\n\n- `venue_id` must reference an existing venue\n- `price` must be > 0\n- `price_category` is a free-form label (e.g. `standard`, `vip`, `gold`)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Zone",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tribune VIP\",\n  \"price_category\": \"vip\",\n  \"price\": 149.99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/zones/{{zoneId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "zones", "{{zoneId}}"]
+            },
+            "description": "Update a zone. All fields are optional.\n\n⚠️ Changing the price affects all seats in this zone."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Zone",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/zones/{{zoneId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "zones", "{{zoneId}}"]
+            },
+            "description": "Delete a zone by UUID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Seats",
+      "description": "Seat management — accessible at `/seats`.\n\nSeats belong to a Zone. Their price is inherited from the zone and embedded in the response.\nNo authentication required for any endpoint.",
+      "item": [
+        {
+          "name": "List Seats",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/seats?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats"],
+              "query": [
+                {
+                  "key": "zone_id",
+                  "value": "{{zoneId}}",
+                  "disabled": true,
+                  "description": "Filter by zone UUID"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "List all seats. Optionally filter by `zone_id`.\n\nResponse includes `price` and `zone_name` from the parent zone."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Seat",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/seats/{{seatId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats", "{{seatId}}"]
+            },
+            "description": "Get a single seat by UUID.\n\nResponse includes `price` and `zone_name` from the parent zone."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Seat",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"zone_id\": \"{{zoneId}}\",\n  \"label\": \"A1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/seats",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats"]
+            },
+            "description": "Create a new seat in a zone.\n\n- `zone_id` must reference an existing zone\n- `label` is the seat identifier (e.g. `A1`, `B12`)"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Seat",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"A2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/seats/{{seatId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats", "{{seatId}}"]
+            },
+            "description": "Update a seat's label."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Seat",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/seats/{{seatId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "seats", "{{seatId}}"]
+            },
+            "description": "Delete a seat by UUID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tickets",
+      "description": "Ticket management — accessible at `/tickets`.\n\nGET endpoints are public. Buy, Cancel and Use require authentication.\nThe gateway injects `X-User-Id`, `X-User-Role` and `X-Stripe-Customer-Id` from the JWT automatically.",
+      "item": [
+        {
+          "name": "List Tickets",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets?offset=0&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets"],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{userId}}",
+                  "disabled": true,
+                  "description": "Filter by user UUID"
+                },
+                {
+                  "key": "event_id",
+                  "value": "{{eventId}}",
+                  "disabled": true,
+                  "description": "Filter by event UUID"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "List all tickets. Optionally filter by `user_id` and/or `event_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Ticket",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "{{ticketId}}"]
+            },
+            "description": "Get a single ticket by UUID."
+          },
+          "response": []
+        },
+        {
+          "name": "Buy Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_id\": \"{{eventId}}\",\n  \"seat_id\": \"{{seatId}}\",\n  \"customer_email\": \"user@example.com\",\n  \"card_token\": \"tok_visa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/tickets/buy",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "buy"]
+            },
+            "description": "Buy a ticket for an event.\n\n**Requires Bearer token.** The gateway injects `X-User-Id` and `X-Stripe-Customer-Id` from the JWT.\n\n- `seat_id` is required — the ticket price is derived from the seat's zone price\n- `card_token` is a Stripe token (use `tok_visa` for testing)\n- The seat must not already be taken for this event\n- The event must not be cancelled\n\nPublishes `payment.process` to RabbitMQ after creating the ticket (status: `pending_payment`).\n\nPossible ticket statuses: `pending_payment` → `purchased` | `payment_failed`"
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel Ticket",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "{{ticketId}}", "cancel"]
+            },
+            "description": "Cancel a ticket.\n\n**Requires Bearer token.** Users can only cancel their own tickets.\n\n**Behaviour:**\n- If the ticket was `purchased` and has a `payment_intent_id`: status → `cancellation_pending`, publishes `payment.refund` to RabbitMQ\n- Otherwise (`pending_payment`, `payment_failed`): status → `cancelled` immediately\n\nCannot cancel a ticket with status `cancelled`, `cancellation_pending`, or `used`."
+          },
+          "response": []
+        },
+        {
+          "name": "Use Ticket [Operator/Admin]",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/{{ticketId}}/use",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "{{ticketId}}", "use"]
+            },
+            "description": "Mark a ticket as used (scan at entrance).\n\n**Requires Operator or Admin role.**\n\nSets status to `used`. Cannot be applied to `cancelled` or already `used` tickets."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "description": "Health check endpoints for the Python microservices.",
+      "item": [
+        {
+          "name": "Event Service Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Health check for the Event service.\n\nReturns `{ \"status\": \"ok\" }` if the service is up."
+          },
+          "response": []
+        },
+        {
+          "name": "Tickets Service Health",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["tickets", "health"]
+            },
+            "description": "Health check for the Tickets service.\n\nReturns `{ \"status\": \"ok\" }` if the service is up.\n\nNote: accessible only if the gateway routes `/tickets/health` to the tickets service."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
