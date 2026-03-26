@@ -19,18 +19,20 @@ public class UserService(IUserRepository userRepository, IStripeService stripeSe
         return users.Select(MapToDto);
     }
 
-    public async Task<(bool Success, string? Error)> CreateAsync(CreateUserDto dto)
+    public async Task<(bool Success, string? Error)> CreateAsync(CreateUserDto createUserDto)
     {
-        var existing = await userRepository.GetByEmailAsync(dto.Email);
+        var existing = await userRepository.GetByEmailAsync(createUserDto.Email);
         if (existing is not null)
             return (false, "A user with this email already exists.");
 
-        var stripeCustomerId = await stripeService.CreateCustomerAsync(dto.Email);
+        var stripeCustomerId = await stripeService.CreateCustomerAsync(createUserDto);
 
         var user = new User
         {
-            Uid = dto.Uid,
-            Email = dto.Email,
+            Uid = createUserDto.Uid,
+            FirstName = createUserDto.FirstName,
+            LastName = createUserDto.LastName,
+            Email = createUserDto.Email,
             StripeUid = stripeCustomerId,
             Role = UserRole.User,
             CreatedAt = DateTime.UtcNow

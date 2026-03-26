@@ -1,6 +1,8 @@
+using Models.DTOs;
+
 namespace Services.Interfaces;
 
 public interface IStripeService
 {
-    Task<string?> CreateCustomerAsync(string email);
+    Task<string?> CreateCustomerAsync(CreateUserDto createUserDto);
 }

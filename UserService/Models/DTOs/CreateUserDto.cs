@@ -7,6 +7,11 @@ public class CreateUserDto
     [Required]
     public Guid Uid { get; set; } = Guid.Empty;
 
+    public string? FirstName { get; set; } = null;
+
+    [MaxLength(50)]
+    public string? LastName { get; set; } = null;
+
     [Required]
     [MaxLength(50)]
     [RegularExpression(
@@ -14,4 +19,6 @@ public class CreateUserDto
         ErrorMessage = "The Email field is not a valid e-mail address."
     )]
     public string Email { get; set; } = string.Empty;
+
+
 }

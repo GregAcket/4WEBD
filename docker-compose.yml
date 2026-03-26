@@ -59,6 +59,8 @@ services:
   tickets:
     build: ./tickets
     image: tickets
+    env_file:
+      - .env
     environment:
       DATABASE_URL: sqlite:////data/tickets_database.db
     volumes:
